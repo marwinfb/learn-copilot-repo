@@ -1,15 +1,5 @@
-import React, { useState, Suspense, useCallback, useEffect } from 'react'
+import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import { catalog, getCatalogStats, searchCatalog, formatLabel } from './registry'
-import { ErrorBoundary } from './ErrorBoundary'
-
-// ── Lazy component cache ──────────────────────────────────────────────────────
-const lazyCache = new Map()
-function getLazy(path, loader) {
-  if (!lazyCache.has(path)) {
-    lazyCache.set(path, React.lazy(loader))
-  }
-  return lazyCache.get(path)
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const SECTION_LABELS = {
@@ -45,15 +35,40 @@ function Spinner() {
   )
 }
 
-// ── Component preview renderer ────────────────────────────────────────────────
-function ComponentPreview({ component }) {
-  const LazyComp = getLazy(component.path, component.loader)
+// ── Iframe-based component preview (correct responsive breakpoints) ───────────
+function IframePreview({ component, viewport }) {
+  const [iframeHeight, setIframeHeight] = useState(400)
+  const [loading, setLoading] = useState(true)
+
+  const componentId = useMemo(
+    () => component.path.replace('../components/', '').replace('.jsx', ''),
+    [component.path],
+  )
+
+  // Listen for height reports from the preview iframe
+  useEffect(() => {
+    setLoading(true)
+    setIframeHeight(400)
+
+    const handler = (e) => {
+      if (e.data?.type === 'tw-catalog-height') {
+        setIframeHeight(Math.max(e.data.height, 200))
+        setLoading(false)
+      }
+    }
+    window.addEventListener('message', handler)
+    return () => window.removeEventListener('message', handler)
+  }, [component.path])
+
+  const src = `/preview.html?c=${encodeURIComponent(componentId)}`
+
   return (
-    <ErrorBoundary componentPath={component.path}>
-      <Suspense fallback={<Spinner />}>
-        <LazyComp />
-      </Suspense>
-    </ErrorBoundary>
+    <iframe
+      key={component.path}
+      src={src}
+      title={component.label}
+      style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }}
+    />
   )
 }
 
@@ -484,16 +499,15 @@ function ComponentDetail({ component, selectedType, activeView, onSetView, onBac
       <div className="flex-1 overflow-auto">
         {activeView === 'preview' ? (
           <div className="bg-gray-100 min-h-full flex flex-col items-center py-6 px-4">
-            {/* Viewport width label */}
             {vp.width && (
-              <div className="mb-3 text-xs font-mono text-gray-400">{vp.width}px</div>
+              <div className="mb-3 text-xs font-mono text-gray-400 select-none">{vp.width}px</div>
             )}
-            {/* Constrained container */}
+            {/* Constrained container — IframePreview sees the iframe's own viewport */}
             <div
-              className="bg-white shadow-sm overflow-auto transition-all duration-300"
+              className="bg-white shadow-sm overflow-hidden transition-[width] duration-300 ease-in-out"
               style={vp.width ? { width: vp.width, minHeight: 400, borderRadius: 12 } : { width: '100%' }}
             >
-              <ComponentPreview component={component} />
+              <IframePreview component={component} viewport={viewport} />
             </div>
           </div>
         ) : (
