@@ -486,7 +486,7 @@ function ComponentCard({ component }) {
       {/* Content */}
       {inView ? (
         mode === 'preview' ? (
-          <div className={`flex justify-center p-4 transition-colors ${isDark ? 'bg-slate-800' : 'bg-white'}`}>
+          <div className={`flex justify-center py-4 transition-colors ${isDark ? 'bg-slate-800' : 'bg-white'}`}>
             <div
               className="w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out"
               style={vp.width ? { maxWidth: vp.width } : {}}
