@@ -1,5 +1,12 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { catalog, getCatalogStats, searchCatalog, formatLabel } from './registry'
+import hljs from 'highlight.js/lib/core'
+import javascript from 'highlight.js/lib/languages/javascript'
+import xml from 'highlight.js/lib/languages/xml'
+import 'highlight.js/styles/atom-one-dark.css'
+
+hljs.registerLanguage('javascript', javascript)
+hljs.registerLanguage('xml', xml)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const SECTION_LABELS = {
@@ -95,6 +102,12 @@ function CodeViewer({ component }) {
     })
   }, [component.path])
 
+  const highlighted = useMemo(() => {
+    if (!code) return ''
+    // JSX is a superset of JS — highlight as javascript
+    return hljs.highlight(code, { language: 'javascript' }).value
+  }, [code])
+
   const handleCopy = () => {
     if (!code) return
     navigator.clipboard.writeText(code)
@@ -105,7 +118,7 @@ function CodeViewer({ component }) {
   if (!code) return <Spinner />
 
   return (
-    <div className="relative">
+    <div className="relative rounded-lg overflow-hidden">
       <button
         onClick={handleCopy}
         className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-md transition-colors"
@@ -126,8 +139,8 @@ function CodeViewer({ component }) {
           </>
         )}
       </button>
-      <pre className="text-sm text-slate-300 bg-slate-900 p-5 pt-4 rounded-lg overflow-auto max-h-[75vh] leading-relaxed font-mono">
-        <code>{code}</code>
+      <pre className="hljs text-sm p-5 overflow-auto max-h-[75vh] leading-relaxed font-mono m-0">
+        <code dangerouslySetInnerHTML={{ __html: highlighted }} />
       </pre>
     </div>
   )
