@@ -5,7 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Component Preview</title>
     <style>
+      html { overflow-x: hidden; }
       body { margin: 0; padding: 1.5rem 0 300px; box-sizing: border-box; }
+      /* Tailwind Plus menus use `absolute right-0` which clips when the trigger
+         is near the left edge in isolation. Override to open rightward. */
+      [role="menu"], [role="listbox"] {
+        right: auto !important;
+        left: 0 !important;
+      }
     </style>
   </head>
   <body>
