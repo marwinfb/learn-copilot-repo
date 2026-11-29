@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react'
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { catalog, getCatalogStats, searchCatalog, formatLabel } from './registry'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -323,67 +323,138 @@ function WelcomeScreen({ onSelectType }) {
   )
 }
 
+// ── Single component card: inline preview + code toggle ───────────────────────
+function ComponentCard({ component, viewport }) {
+  const [mode, setMode] = useState('preview')
+  const [inView, setInView] = useState(false)
+  const ref = useRef(null)
+
+  // Lazy-load: only mount the iframe once the card is near the viewport
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setInView(true) },
+      { rootMargin: '400px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div ref={ref} className="rounded-xl border border-gray-200 overflow-hidden bg-white">
+      {/* Card header */}
+      <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+        <span className="text-sm font-medium text-gray-800">{component.label}</span>
+        <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
+          <button
+            onClick={() => setMode('preview')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+              mode === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Preview
+          </button>
+          <button
+            onClick={() => setMode('code')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+              mode === 'code' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+            </svg>
+            Code
+          </button>
+        </div>
+      </div>
+
+      {/* Content — not mounted until near viewport */}
+      {inView ? (
+        mode === 'preview' ? (
+          <IframePreview component={component} viewport={viewport} />
+        ) : (
+          <div className="p-5 bg-slate-900 rounded-b-xl">
+            <CodeViewer component={component} />
+          </div>
+        )
+      ) : (
+        <div className="h-48 bg-gray-50 flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-gray-300 border-t-indigo-400 rounded-full animate-spin" />
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Component grid for a selected type ───────────────────────────────────────
-function ComponentGrid({ selectedType, onViewComponent }) {
+function ComponentGrid({ selectedType, viewport, onViewportChange }) {
   const { section, group, type } = selectedType
   const components = catalog[section]?.[group]?.[type] ?? []
 
   return (
     <div className="p-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-5">
-        <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-        </svg>
-        <span>{formatLabel(group)}</span>
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-        </svg>
-        <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
-      </nav>
+      {/* Header: breadcrumb + global viewport toggle */}
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div>
+          <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-2">
+            <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+            <span>{formatLabel(group)}</span>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+            <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
+          </nav>
+          <h2 className="text-xl font-bold text-gray-900">{formatLabel(type)}</h2>
+          <p className="text-sm text-gray-400 mt-0.5">
+            {components.length} variant{components.length !== 1 ? 's' : ''}
+          </p>
+        </div>
 
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="text-xl font-bold text-gray-900">{formatLabel(type)}</h2>
-        <span className="text-sm text-gray-500">{components.length} variant{components.length !== 1 ? 's' : ''}</span>
+        <ViewportToggle viewport={viewport} onChange={onViewportChange} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* Inline component cards */}
+      <div className="space-y-6">
         {components.map((component) => (
-          <div
-            key={component.path}
-            className="bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 hover:shadow-sm transition-all group"
-          >
-            <h3 className="text-sm font-medium text-gray-900 mb-3 leading-snug">{component.label}</h3>
-            <div className="flex gap-2">
-              <button
-                onClick={() => onViewComponent(component, 'preview')}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                Preview
-              </button>
-              <button
-                onClick={() => onViewComponent(component, 'code')}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
-                </svg>
-                Code
-              </button>
-            </div>
-          </div>
+          <ComponentCard key={component.path} component={component} viewport={viewport} />
         ))}
       </div>
     </div>
   )
 }
 
-// ── Component detail view (preview + code) ────────────────────────────────────
+// ── Shared viewport toggle ────────────────────────────────────────────────────
+function ViewportToggle({ viewport, onChange }) {
+  return (
+    <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-1 shrink-0">
+      {VIEWPORTS.map((v) => (
+        <button
+          key={v.id}
+          onClick={() => onChange(v.id)}
+          title={v.label}
+          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+            viewport === v.id
+              ? 'bg-white text-gray-900 shadow-sm'
+              : 'text-gray-400 hover:text-gray-600'
+          }`}
+        >
+          {v.icon}
+          <span className="hidden sm:inline">{v.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// ── Viewport definitions ──────────────────────────────────────────────────────
 const VIEWPORTS = [
   {
     id: 'desktop',
@@ -417,111 +488,8 @@ const VIEWPORTS = [
   },
 ]
 
-function ComponentDetail({ component, selectedType, activeView, onSetView, onBack }) {
-  const { type } = selectedType
-  const [viewport, setViewport] = useState('desktop')
-  const vp = VIEWPORTS.find((v) => v.id === viewport)
-
-  return (
-    <div className="flex flex-col h-full">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-gray-200 bg-white sticky top-0 z-10 gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            onClick={onBack}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors shrink-0"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-            {formatLabel(type)}
-          </button>
-          <span className="text-gray-300">/</span>
-          <h2 className="text-sm font-semibold text-gray-900 truncate">{component.label}</h2>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Viewport toggle — only shown in preview mode */}
-          {activeView === 'preview' && (
-            <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-1">
-              {VIEWPORTS.map((v) => (
-                <button
-                  key={v.id}
-                  onClick={() => setViewport(v.id)}
-                  title={v.label}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                    viewport === v.id
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  {v.icon}
-                  <span className="hidden sm:inline">{v.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Preview / Code tabs */}
-          <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
-            <button
-              onClick={() => onSetView('preview')}
-              className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                activeView === 'preview'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              Preview
-            </button>
-            <button
-              onClick={() => onSetView('code')}
-              className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                activeView === 'code'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
-              </svg>
-              Code
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-auto">
-        {activeView === 'preview' ? (
-          <div className="bg-gray-100 min-h-full flex flex-col items-center py-6 px-4">
-            {vp.width && (
-              <div className="mb-3 text-xs font-mono text-gray-400 select-none">{vp.width}px</div>
-            )}
-            {/* Constrained container — IframePreview sees the iframe's own viewport */}
-            <div
-              className="bg-white shadow-sm overflow-hidden transition-[width] duration-300 ease-in-out"
-              style={vp.width ? { width: vp.width, minHeight: 400, borderRadius: 12 } : { width: '100%' }}
-            >
-              <IframePreview component={component} viewport={viewport} />
-            </div>
-          </div>
-        ) : (
-          <div className="p-6">
-            <CodeViewer component={component} />
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ── Search results view ───────────────────────────────────────────────────────
-function SearchResults({ query, onViewComponent, onSelectType }) {
+function SearchResults({ query, viewport, onViewportChange, onSelectType }) {
   const results = searchCatalog(query)
 
   if (!results.length) {
@@ -544,52 +512,39 @@ function SearchResults({ query, onViewComponent, onSelectType }) {
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="text-lg font-bold text-gray-900">
-          Search results for <span className="text-indigo-600">"{query}"</span>
-        </h2>
-        <span className="text-sm text-gray-500">{results.length} component{results.length !== 1 ? 's' : ''}</span>
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div>
+          <h2 className="text-lg font-bold text-gray-900">
+            Results for <span className="text-indigo-600">"{query}"</span>
+          </h2>
+          <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
+        </div>
+        <ViewportToggle viewport={viewport} onChange={onViewportChange} />
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-8">
         {Object.entries(grouped).map(([key, { section, group, type, components }]) => (
           <div key={key}>
-            <button
-              onClick={() => onSelectType({ section, group, type })}
-              className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-indigo-600 mb-2 transition-colors"
-            >
-              <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-              </svg>
-              <span>{formatLabel(group)}</span>
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-              </svg>
-              <span className="text-gray-900">{formatLabel(type)}</span>
-            </button>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {/* Type heading */}
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <button
+                onClick={() => onSelectType({ section, group, type })}
+                className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-indigo-600 transition-colors"
+              >
+                <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+                <span>{formatLabel(group)}</span>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+                <span className="text-gray-900 font-semibold">{formatLabel(type)}</span>
+              </button>
+            </div>
+            <div className="space-y-6">
               {components.map((component) => (
-                <div
-                  key={component.path}
-                  className="bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 hover:shadow-sm transition-all"
-                >
-                  <h3 className="text-sm font-medium text-gray-900 mb-3">{component.label}</h3>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => { onSelectType({ section, group, type }); onViewComponent(component, 'preview') }}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
-                    >
-                      Preview
-                    </button>
-                    <button
-                      onClick={() => { onSelectType({ section, group, type }); onViewComponent(component, 'code') }}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
-                    >
-                      Code
-                    </button>
-                  </div>
-                </div>
+                <ComponentCard key={component.path} component={component} viewport={viewport} />
               ))}
             </div>
           </div>
@@ -602,50 +557,25 @@ function SearchResults({ query, onViewComponent, onSelectType }) {
 // ── Main catalog app ──────────────────────────────────────────────────────────
 export default function CatalogApp() {
   const [selectedType, setSelectedType] = useState(null)
-  const [selectedComponent, setSelectedComponent] = useState(null)
-  const [activeView, setActiveView] = useState('preview')
+  const [viewport, setViewport] = useState('desktop')
   const [searchQuery, setSearchQuery] = useState('')
 
   const handleSelectType = useCallback((typeInfo) => {
     setSelectedType(typeInfo)
-    setSelectedComponent(null)
     setSearchQuery('')
-  }, [])
-
-  const handleViewComponent = useCallback((component, view) => {
-    setSelectedComponent(component)
-    setActiveView(view)
-  }, [])
-
-  const handleBack = useCallback(() => {
-    setSelectedComponent(null)
   }, [])
 
   const handleSearchChange = useCallback((query) => {
     setSearchQuery(query)
-    if (query) {
-      setSelectedComponent(null)
-    }
   }, [])
 
   const renderMain = () => {
-    if (selectedComponent && selectedType) {
-      return (
-        <ComponentDetail
-          component={selectedComponent}
-          selectedType={selectedType}
-          activeView={activeView}
-          onSetView={setActiveView}
-          onBack={handleBack}
-        />
-      )
-    }
-
     if (searchQuery) {
       return (
         <SearchResults
           query={searchQuery}
-          onViewComponent={handleViewComponent}
+          viewport={viewport}
+          onViewportChange={setViewport}
           onSelectType={handleSelectType}
         />
       )
@@ -655,7 +585,8 @@ export default function CatalogApp() {
       return (
         <ComponentGrid
           selectedType={selectedType}
-          onViewComponent={handleViewComponent}
+          viewport={viewport}
+          onViewportChange={setViewport}
         />
       )
     }
