@@ -45,23 +45,29 @@ function IframePreview({ component }) {
     [component.path],
   )
 
+  // Stable unique ID for this iframe instance so message events aren't shared
+  const iframeId = useMemo(
+    () => `${componentId}-${Math.random().toString(36).slice(2)}`,
+    [componentId],
+  )
+
   useEffect(() => {
     setLoading(true)
     setIframeHeight(400)
     const handler = (e) => {
-      if (e.data?.type === 'tw-catalog-height') {
+      if (e.data?.type === 'tw-catalog-height' && e.data.iframeId === iframeId) {
         setIframeHeight(Math.max(e.data.height, 200))
         setLoading(false)
       }
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
-  }, [component.path])
+  }, [iframeId])
 
-  const src = `/preview.html?c=${encodeURIComponent(componentId)}`
+  const src = `/preview.html?c=${encodeURIComponent(componentId)}&iid=${encodeURIComponent(iframeId)}`
   return (
     <iframe
-      key={component.path}
+      key={iframeId}
       src={src}
       title={component.label}
       style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }}
