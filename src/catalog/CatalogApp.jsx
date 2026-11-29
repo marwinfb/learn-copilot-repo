@@ -401,9 +401,9 @@ function ComponentCard({ component }) {
       {/* Content — not mounted until near viewport */}
       {inView ? (
         mode === 'preview' ? (
-          <div className="bg-[#e5e7eb] flex justify-center">
+          <div className="bg-[#e5e7eb] flex justify-center p-4">
             <div
-              className="bg-white w-full overflow-hidden transition-[max-width] duration-300 ease-in-out"
+              className="bg-white w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out"
               style={vp.width ? { maxWidth: vp.width } : {}}
             >
               <IframePreview component={component} />
