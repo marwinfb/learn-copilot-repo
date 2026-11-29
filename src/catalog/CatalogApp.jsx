@@ -143,9 +143,14 @@ function ResizablePreview({ component }) {
         </span>
       </div>
 
+      {/* Full-viewport overlay captures mouse events over the iframe while dragging */}
+      {dragging && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, cursor: 'ew-resize' }} />
+      )}
+
       {/* Preview row */}
       <div className="flex items-stretch bg-[#e5e7eb]">
-        {/* iframe container — width controls the responsive viewport */}
+        {/* iframe container — CSS width IS the responsive viewport width */}
         <div
           className="bg-white overflow-hidden shrink-0"
           style={isConstrained ? { width: previewWidth } : { width: '100%' }}
@@ -161,7 +166,6 @@ function ResizablePreview({ component }) {
             dragging ? 'bg-indigo-200' : 'bg-gray-300/60 hover:bg-indigo-100'
           }`}
         >
-          {/* 4-dot grip */}
           <svg width="4" height="22" viewBox="0 0 4 22" fill="currentColor"
             className={`transition-colors ${dragging ? 'text-indigo-500' : 'text-gray-500/50 group-hover:text-indigo-400'}`}
           >
@@ -172,7 +176,7 @@ function ResizablePreview({ component }) {
           </svg>
         </div>
 
-        {/* Gray fill for the unused space when constrained */}
+        {/* Gray fill for unused space when constrained */}
         {isConstrained && <div className="flex-1" />}
       </div>
     </div>
