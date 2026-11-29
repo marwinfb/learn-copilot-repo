@@ -1,5 +1,7 @@
 const componentModules = import.meta.glob('../components/**/*.jsx')
 const rawModules = import.meta.glob('../components/**/*.jsx', { query: '?raw', import: 'default' })
+const htmlRawModules = import.meta.glob('../components-html/**/*.html', { query: '?raw', import: 'default' })
+const vueRawModules = import.meta.glob('../components-vue/**/*.vue', { query: '?raw', import: 'default' })
 
 export function formatLabel(slug) {
   return slug
@@ -31,6 +33,8 @@ function buildCatalog() {
       path,
       loader: componentModules[path],
       rawLoader: rawModules[path],
+      htmlRawLoader: htmlRawModules[`../components-html/${relative}.html`],
+      vueRawLoader: vueRawModules[`../components-vue/${relative}.vue`],
     })
   }
 
