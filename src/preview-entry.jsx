@@ -6,7 +6,13 @@ const modules = import.meta.glob('./components/**/*.jsx')
 
 const params = new URLSearchParams(window.location.search)
 const componentId = params.get('c')
-const iframeId = params.get('iid') // unique ID so the parent knows which iframe replied
+const iframeId = params.get('iid')
+const isDark = params.get('dark') === '1'
+
+// Apply dark mode before render so components see the correct class immediately
+if (isDark) {
+  document.documentElement.classList.add('dark')
+}
 
 function sendHeight() {
   const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 200)
