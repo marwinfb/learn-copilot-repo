@@ -17,6 +17,11 @@ function getLang(frameworkId) {
   return html()
 }
 
+const codeFoldGutter = foldGutter({
+  openText: '−',   // shown when block is expanded (click to collapse)
+  closedText: '+', // shown when block is collapsed (click to expand)
+})
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const SECTION_LABELS = {
   'application-ui': 'Application UI',
@@ -105,7 +110,7 @@ function CodeViewer({ component }) {
   const [code, setCode] = useState(null)
   const [copied, setCopied] = useState(false)
 
-  const extensions = useMemo(() => [getLang(framework), foldGutter()], [framework])
+  const extensions = useMemo(() => [getLang(framework), codeFoldGutter], [framework])
 
   useEffect(() => {
     setCode(null)
