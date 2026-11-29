@@ -69,119 +69,12 @@ function IframePreview({ component }) {
   )
 }
 
-// ── Snap widths for the drag handle ──────────────────────────────────────────
-const SNAP_WIDTHS = [
-  { px: 320, label: 'XS' },
-  { px: 390, label: 'Mobile' },
-  { px: 768, label: 'Tablet' },
-  { px: 1024, label: 'Laptop' },
+// ── Viewport presets ──────────────────────────────────────────────────────────
+const VIEWPORTS = [
+  { id: 'desktop', label: 'Desktop', width: null },
+  { id: 'tablet',  label: 'Tablet',  width: 768 },
+  { id: 'mobile',  label: 'Mobile',  width: 390 },
 ]
-
-// ── Draggable resizable preview ───────────────────────────────────────────────
-function ResizablePreview({ component }) {
-  const outerRef = useRef(null)
-  const [previewWidth, setPreviewWidth] = useState(null) // null = full width
-  const [dragging, setDragging] = useState(false)
-  const drag = useRef({ startX: 0, startW: 0 })
-
-  const snap = previewWidth ? SNAP_WIDTHS.find((s) => Math.abs(s.px - previewWidth) <= 6) : null
-
-  const startDrag = useCallback(
-    (e) => {
-      e.preventDefault()
-      const outerW = outerRef.current?.getBoundingClientRect().width ?? 1000
-      drag.current = { startX: e.clientX, startW: previewWidth ?? outerW }
-      setDragging(true)
-    },
-    [previewWidth],
-  )
-
-  useEffect(() => {
-    if (!dragging) return
-    const onMove = (e) => {
-      const outerW = outerRef.current?.getBoundingClientRect().width ?? 1000
-      const raw = Math.round(drag.current.startW + (e.clientX - drag.current.startX))
-      const clamped = Math.max(280, Math.min(outerW - 20, raw))
-      const nearSnap = SNAP_WIDTHS.find((s) => Math.abs(s.px - clamped) < 10)
-      setPreviewWidth(nearSnap ? nearSnap.px : clamped)
-    }
-    const onUp = () => setDragging(false)
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
-    return () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
-    }
-  }, [dragging])
-
-  const isConstrained = previewWidth !== null
-
-  return (
-    <div ref={outerRef} className="select-none">
-      {/* Width indicator bar */}
-      <div className="flex items-center gap-2 px-3 h-7 bg-gray-50 border-b border-gray-100 text-xs">
-        <span className={snap ? 'text-indigo-500 font-semibold' : 'font-mono text-gray-400'}>
-          {isConstrained ? `${previewWidth}px` : 'Full width'}
-        </span>
-        {snap && <span className="text-gray-400">· {snap.label}</span>}
-        <span className="ml-auto flex items-center gap-2">
-          {isConstrained ? (
-            <button
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => setPreviewWidth(null)}
-              title="Reset to full width"
-              className="text-gray-400 hover:text-indigo-500 transition-colors flex items-center gap-1"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-              </svg>
-              Reset
-            </button>
-          ) : (
-            <span className="text-gray-300 italic">drag handle →</span>
-          )}
-        </span>
-      </div>
-
-      {/* Full-viewport overlay captures mouse events over the iframe while dragging */}
-      {dragging && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, cursor: 'ew-resize' }} />
-      )}
-
-      {/* Preview row */}
-      <div className="flex items-stretch bg-[#e5e7eb]">
-        {/* iframe container — CSS width IS the responsive viewport width */}
-        <div
-          className="bg-white overflow-hidden shrink-0"
-          style={isConstrained ? { width: previewWidth } : { width: '100%' }}
-        >
-          <IframePreview component={component} />
-        </div>
-
-        {/* Right drag handle */}
-        <div
-          onMouseDown={startDrag}
-          title="Drag to resize"
-          className={`group flex items-center justify-center w-4 cursor-ew-resize shrink-0 transition-colors ${
-            dragging ? 'bg-indigo-200' : 'bg-gray-300/60 hover:bg-indigo-100'
-          }`}
-        >
-          <svg width="4" height="22" viewBox="0 0 4 22" fill="currentColor"
-            className={`transition-colors ${dragging ? 'text-indigo-500' : 'text-gray-500/50 group-hover:text-indigo-400'}`}
-          >
-            <circle cx="2" cy="3" r="1.5" />
-            <circle cx="2" cy="9" r="1.5" />
-            <circle cx="2" cy="15" r="1.5" />
-            <circle cx="2" cy="21" r="1.5" />
-          </svg>
-        </div>
-
-        {/* Gray fill for unused space when constrained */}
-        {isConstrained && <div className="flex-1" />}
-      </div>
-    </div>
-  )
-}
 
 // ── Code viewer ───────────────────────────────────────────────────────────────
 function CodeViewer({ component }) {
@@ -437,10 +330,12 @@ function WelcomeScreen({ onSelectType }) {
 // ── Single component card: inline preview + code toggle ───────────────────────
 function ComponentCard({ component }) {
   const [mode, setMode] = useState('preview')
+  const [viewport, setViewport] = useState('desktop')
   const [inView, setInView] = useState(false)
   const ref = useRef(null)
 
-  // Lazy-load: only mount the iframe once the card is near the viewport
+  const vp = VIEWPORTS.find((v) => v.id === viewport)
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -455,8 +350,27 @@ function ComponentCard({ component }) {
   return (
     <div ref={ref} className="rounded-xl border border-gray-200 overflow-hidden bg-white">
       {/* Card header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-        <span className="text-sm font-medium text-gray-800">{component.label}</span>
+      <div className="flex items-center gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+        <span className="text-sm font-medium text-gray-800 mr-auto">{component.label}</span>
+
+        {/* Viewport buttons — only relevant in preview mode */}
+        {mode === 'preview' && (
+          <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
+            {VIEWPORTS.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setViewport(v.id)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                  viewport === v.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Preview / Code toggle */}
         <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
           <button
             onClick={() => setMode('preview')}
@@ -487,7 +401,14 @@ function ComponentCard({ component }) {
       {/* Content — not mounted until near viewport */}
       {inView ? (
         mode === 'preview' ? (
-          <ResizablePreview component={component} />
+          <div className="bg-[#e5e7eb] flex justify-center">
+            <div
+              className="bg-white w-full overflow-hidden transition-[max-width] duration-300 ease-in-out"
+              style={vp.width ? { maxWidth: vp.width } : {}}
+            >
+              <IframePreview component={component} />
+            </div>
+          </div>
         ) : (
           <div className="p-5 bg-slate-900 rounded-b-xl">
             <CodeViewer component={component} />
