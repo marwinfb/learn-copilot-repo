@@ -36,7 +36,7 @@ function Spinner() {
 }
 
 // ── Iframe-based component preview (correct responsive breakpoints) ───────────
-function IframePreview({ component, viewport }) {
+function IframePreview({ component }) {
   const [iframeHeight, setIframeHeight] = useState(400)
   const [loading, setLoading] = useState(true)
 
@@ -45,11 +45,9 @@ function IframePreview({ component, viewport }) {
     [component.path],
   )
 
-  // Listen for height reports from the preview iframe
   useEffect(() => {
     setLoading(true)
     setIframeHeight(400)
-
     const handler = (e) => {
       if (e.data?.type === 'tw-catalog-height') {
         setIframeHeight(Math.max(e.data.height, 200))
@@ -61,7 +59,6 @@ function IframePreview({ component, viewport }) {
   }, [component.path])
 
   const src = `/preview.html?c=${encodeURIComponent(componentId)}`
-
   return (
     <iframe
       key={component.path}
@@ -69,6 +66,116 @@ function IframePreview({ component, viewport }) {
       title={component.label}
       style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }}
     />
+  )
+}
+
+// ── Snap widths for the drag handle ──────────────────────────────────────────
+const SNAP_WIDTHS = [
+  { px: 320, label: 'XS' },
+  { px: 390, label: 'Mobile' },
+  { px: 768, label: 'Tablet' },
+  { px: 1024, label: 'Laptop' },
+]
+
+// ── Draggable resizable preview ───────────────────────────────────────────────
+function ResizablePreview({ component }) {
+  const outerRef = useRef(null)
+  const [previewWidth, setPreviewWidth] = useState(null) // null = full width
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef({ startX: 0, startW: 0 })
+
+  const snap = previewWidth ? SNAP_WIDTHS.find((s) => Math.abs(s.px - previewWidth) <= 6) : null
+
+  const startDrag = useCallback(
+    (e) => {
+      e.preventDefault()
+      const outerW = outerRef.current?.getBoundingClientRect().width ?? 1000
+      drag.current = { startX: e.clientX, startW: previewWidth ?? outerW }
+      setDragging(true)
+    },
+    [previewWidth],
+  )
+
+  useEffect(() => {
+    if (!dragging) return
+    const onMove = (e) => {
+      const outerW = outerRef.current?.getBoundingClientRect().width ?? 1000
+      const raw = Math.round(drag.current.startW + (e.clientX - drag.current.startX))
+      const clamped = Math.max(280, Math.min(outerW - 20, raw))
+      const nearSnap = SNAP_WIDTHS.find((s) => Math.abs(s.px - clamped) < 10)
+      setPreviewWidth(nearSnap ? nearSnap.px : clamped)
+    }
+    const onUp = () => setDragging(false)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [dragging])
+
+  const isConstrained = previewWidth !== null
+
+  return (
+    <div ref={outerRef} className="select-none">
+      {/* Width indicator bar */}
+      <div className="flex items-center gap-2 px-3 h-7 bg-gray-50 border-b border-gray-100 text-xs">
+        <span className={snap ? 'text-indigo-500 font-semibold' : 'font-mono text-gray-400'}>
+          {isConstrained ? `${previewWidth}px` : 'Full width'}
+        </span>
+        {snap && <span className="text-gray-400">· {snap.label}</span>}
+        <span className="ml-auto flex items-center gap-2">
+          {isConstrained ? (
+            <button
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => setPreviewWidth(null)}
+              title="Reset to full width"
+              className="text-gray-400 hover:text-indigo-500 transition-colors flex items-center gap-1"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+              </svg>
+              Reset
+            </button>
+          ) : (
+            <span className="text-gray-300 italic">drag handle →</span>
+          )}
+        </span>
+      </div>
+
+      {/* Preview row */}
+      <div className="flex items-stretch bg-[#e5e7eb]">
+        {/* iframe container — width controls the responsive viewport */}
+        <div
+          className="bg-white overflow-hidden shrink-0"
+          style={isConstrained ? { width: previewWidth } : { width: '100%' }}
+        >
+          <IframePreview component={component} />
+        </div>
+
+        {/* Right drag handle */}
+        <div
+          onMouseDown={startDrag}
+          title="Drag to resize"
+          className={`group flex items-center justify-center w-4 cursor-ew-resize shrink-0 transition-colors ${
+            dragging ? 'bg-indigo-200' : 'bg-gray-300/60 hover:bg-indigo-100'
+          }`}
+        >
+          {/* 4-dot grip */}
+          <svg width="4" height="22" viewBox="0 0 4 22" fill="currentColor"
+            className={`transition-colors ${dragging ? 'text-indigo-500' : 'text-gray-500/50 group-hover:text-indigo-400'}`}
+          >
+            <circle cx="2" cy="3" r="1.5" />
+            <circle cx="2" cy="9" r="1.5" />
+            <circle cx="2" cy="15" r="1.5" />
+            <circle cx="2" cy="21" r="1.5" />
+          </svg>
+        </div>
+
+        {/* Gray fill for the unused space when constrained */}
+        {isConstrained && <div className="flex-1" />}
+      </div>
+    </div>
   )
 }
 
@@ -324,7 +431,7 @@ function WelcomeScreen({ onSelectType }) {
 }
 
 // ── Single component card: inline preview + code toggle ───────────────────────
-function ComponentCard({ component, viewport }) {
+function ComponentCard({ component }) {
   const [mode, setMode] = useState('preview')
   const [inView, setInView] = useState(false)
   const ref = useRef(null)
@@ -376,7 +483,7 @@ function ComponentCard({ component, viewport }) {
       {/* Content — not mounted until near viewport */}
       {inView ? (
         mode === 'preview' ? (
-          <IframePreview component={component} viewport={viewport} />
+          <ResizablePreview component={component} />
         ) : (
           <div className="p-5 bg-slate-900 rounded-b-xl">
             <CodeViewer component={component} />
@@ -392,104 +499,41 @@ function ComponentCard({ component, viewport }) {
 }
 
 // ── Component grid for a selected type ───────────────────────────────────────
-function ComponentGrid({ selectedType, viewport, onViewportChange }) {
+function ComponentGrid({ selectedType }) {
   const { section, group, type } = selectedType
   const components = catalog[section]?.[group]?.[type] ?? []
 
   return (
     <div className="p-6">
-      {/* Header: breadcrumb + global viewport toggle */}
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
-          <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-2">
-            <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-            </svg>
-            <span>{formatLabel(group)}</span>
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-            </svg>
-            <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
-          </nav>
-          <h2 className="text-xl font-bold text-gray-900">{formatLabel(type)}</h2>
-          <p className="text-sm text-gray-400 mt-0.5">
-            {components.length} variant{components.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-
-        <ViewportToggle viewport={viewport} onChange={onViewportChange} />
+      <div className="mb-6">
+        <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-2">
+          <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+          <span>{formatLabel(group)}</span>
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+          <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
+        </nav>
+        <h2 className="text-xl font-bold text-gray-900">{formatLabel(type)}</h2>
+        <p className="text-sm text-gray-400 mt-0.5">
+          {components.length} variant{components.length !== 1 ? 's' : ''} · drag the right handle on each preview to resize
+        </p>
       </div>
 
-      {/* Inline component cards */}
       <div className="space-y-6">
         {components.map((component) => (
-          <ComponentCard key={component.path} component={component} viewport={viewport} />
+          <ComponentCard key={component.path} component={component} />
         ))}
       </div>
     </div>
   )
 }
 
-// ── Shared viewport toggle ────────────────────────────────────────────────────
-function ViewportToggle({ viewport, onChange }) {
-  return (
-    <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-1 shrink-0">
-      {VIEWPORTS.map((v) => (
-        <button
-          key={v.id}
-          onClick={() => onChange(v.id)}
-          title={v.label}
-          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-            viewport === v.id
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-400 hover:text-gray-600'
-          }`}
-        >
-          {v.icon}
-          <span className="hidden sm:inline">{v.label}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-// ── Viewport definitions ──────────────────────────────────────────────────────
-const VIEWPORTS = [
-  {
-    id: 'desktop',
-    label: 'Desktop',
-    width: null,
-    icon: (
-      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0H3" />
-      </svg>
-    ),
-  },
-  {
-    id: 'tablet',
-    label: 'Tablet',
-    width: 768,
-    icon: (
-      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5h3m-6.75 2.25h10.5a2.25 2.25 0 002.25-2.25v-15a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 4.5v15a2.25 2.25 0 002.25 2.25z" />
-      </svg>
-    ),
-  },
-  {
-    id: 'mobile',
-    label: 'Mobile',
-    width: 390,
-    icon: (
-      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-      </svg>
-    ),
-  },
-]
-
 // ── Search results view ───────────────────────────────────────────────────────
-function SearchResults({ query, viewport, onViewportChange, onSelectType }) {
+function SearchResults({ query, onSelectType }) {
   const results = searchCatalog(query)
 
   if (!results.length) {
@@ -512,14 +556,11 @@ function SearchResults({ query, viewport, onViewportChange, onSelectType }) {
 
   return (
     <div className="p-6">
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-lg font-bold text-gray-900">
-            Results for <span className="text-indigo-600">"{query}"</span>
-          </h2>
-          <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
-        </div>
-        <ViewportToggle viewport={viewport} onChange={onViewportChange} />
+      <div className="mb-6">
+        <h2 className="text-lg font-bold text-gray-900">
+          Results for <span className="text-indigo-600">"{query}"</span>
+        </h2>
+        <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
       </div>
 
       <div className="space-y-8">
@@ -544,7 +585,7 @@ function SearchResults({ query, viewport, onViewportChange, onSelectType }) {
             </div>
             <div className="space-y-6">
               {components.map((component) => (
-                <ComponentCard key={component.path} component={component} viewport={viewport} />
+                <ComponentCard key={component.path} component={component} />
               ))}
             </div>
           </div>
@@ -557,7 +598,6 @@ function SearchResults({ query, viewport, onViewportChange, onSelectType }) {
 // ── Main catalog app ──────────────────────────────────────────────────────────
 export default function CatalogApp() {
   const [selectedType, setSelectedType] = useState(null)
-  const [viewport, setViewport] = useState('desktop')
   const [searchQuery, setSearchQuery] = useState('')
 
   const handleSelectType = useCallback((typeInfo) => {
@@ -574,21 +614,13 @@ export default function CatalogApp() {
       return (
         <SearchResults
           query={searchQuery}
-          viewport={viewport}
-          onViewportChange={setViewport}
           onSelectType={handleSelectType}
         />
       )
     }
 
     if (selectedType) {
-      return (
-        <ComponentGrid
-          selectedType={selectedType}
-          viewport={viewport}
-          onViewportChange={setViewport}
-        />
-      )
+      return <ComponentGrid selectedType={selectedType} />
     }
 
     return <WelcomeScreen onSelectType={handleSelectType} />
