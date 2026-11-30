@@ -23,7 +23,10 @@ async function main() {
   const root = document.getElementById('root')
   if (!componentId) return
 
-  const path = `./components/${componentId}.jsx`
+  // Catalyst demos live at ./catalyst-demos/, Tailwind Plus at ./components/
+  const path = componentId.startsWith('catalyst-demos/')
+    ? `./${componentId}.jsx`
+    : `./components/${componentId}.jsx`
   const loader = modules[path]
 
   if (!loader) {
