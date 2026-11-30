@@ -2,7 +2,7 @@ import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-const modules = import.meta.glob('./components/**/*.jsx')
+const modules = import.meta.glob(['./components/**/*.jsx', './catalyst-demos/*.jsx'])
 
 const params = new URLSearchParams(window.location.search)
 const componentId = params.get('c')

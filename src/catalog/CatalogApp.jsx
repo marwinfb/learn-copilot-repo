@@ -728,7 +728,7 @@ function CatalystPanel({ component }) {
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Catalyst UI Kit</h2>
         <p className="text-gray-500 mb-6 max-w-md">
           A collection of <strong className="text-gray-700">{catalystComponents.length} production-ready</strong> React components.
-          Select one from the sidebar to view its source.
+          Select one from the sidebar to view it.
         </p>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-w-lg">
           {catalystComponents.map((c) => (
@@ -741,14 +741,67 @@ function CatalystPanel({ component }) {
     )
   }
 
+  // Build a synthetic component object compatible with IframePreview
+  const previewComponent = component.demoLoader
+    ? { path: `../components/catalyst-demos/${component.name}.jsx`, label: component.label, loader: component.demoLoader }
+    : null
+
+  // IframePreview expects paths like ../components/X.jsx → preview-entry maps ./components/X.jsx
+  // For catalyst demos, path is ./catalyst-demos/X.jsx
+  const iframeComponentId = `catalyst-demos/${component.name}`
+
   return (
-    <div className="p-6">
-      <div className="mb-5">
+    <div className="p-6 space-y-6">
+      <div>
         <span className="text-xs text-gray-400 uppercase tracking-wide font-semibold">Catalyst UI Kit</span>
         <h2 className="text-xl font-bold text-gray-900 mt-1">{component.label}</h2>
         <p className="text-sm text-gray-400 mt-0.5 font-mono">{component.name}.jsx / .tsx</p>
       </div>
+
+      {/* Live preview */}
+      {component.demoLoader && (
+        <div className="rounded-xl border border-gray-200 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+            <span className="text-sm font-medium text-gray-700">Preview</span>
+          </div>
+          <CatalystIframePreview componentId={iframeComponentId} label={component.label} />
+        </div>
+      )}
+
+      {/* Code */}
       <CatalystCodeViewer component={component} />
+    </div>
+  )
+}
+
+// Minimal iframe preview for Catalyst demos (no dark mode toggle needed here)
+function CatalystIframePreview({ componentId, label }) {
+  const [iframeHeight, setIframeHeight] = useState(300)
+  const [loading, setLoading] = useState(true)
+  const iframeId = useMemo(() => `${componentId}-${Math.random().toString(36).slice(2)}`, [componentId])
+
+  useEffect(() => {
+    setLoading(true)
+    setIframeHeight(300)
+    const handler = (e) => {
+      if (e.data?.type === 'tw-catalog-height' && e.data.iframeId === iframeId) {
+        setIframeHeight(Math.max(e.data.height, 100))
+        setLoading(false)
+      }
+    }
+    window.addEventListener('message', handler)
+    return () => window.removeEventListener('message', handler)
+  }, [iframeId])
+
+  const src = `/preview.html?c=${encodeURIComponent(componentId)}&iid=${encodeURIComponent(iframeId)}`
+  return (
+    <div className="bg-white">
+      <iframe
+        key={iframeId}
+        src={src}
+        title={label}
+        style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }}
+      />
     </div>
   )
 }
