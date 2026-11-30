@@ -8,12 +8,16 @@ export default function Example() {
     <div className="p-8 max-w-sm">
       <Field>
         <Label>Assign to</Label>
-        <Combobox defaultValue="Alice Johnson" onChange={() => {}}>
-          {people.map((p) => (
-            <ComboboxOption key={p} value={p}>
-              <ComboboxLabel>{p}</ComboboxLabel>
+        <Combobox
+          options={people}
+          displayValue={(person) => person}
+          defaultValue="Alice Johnson"
+        >
+          {(person) => (
+            <ComboboxOption value={person}>
+              <ComboboxLabel>{person}</ComboboxLabel>
             </ComboboxOption>
-          ))}
+          )}
         </Combobox>
       </Field>
     </div>
