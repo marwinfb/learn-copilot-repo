@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { catalog, getCatalogStats, searchCatalog, formatLabel } from './registry'
+import { catalystComponents, formatCatalystLabel } from './catalystRegistry'
 import CodeMirror from '@uiw/react-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
 import { html } from '@codemirror/lang-html'
@@ -183,7 +184,7 @@ function CodeViewer({ component }) {
 }
 
 // ── Sidebar navigation ────────────────────────────────────────────────────────
-function Sidebar({ selectedType, onSelectType, searchQuery, onSearchChange }) {
+function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst }) {
   const [expandedSections, setExpandedSections] = useState(() => new Set(['marketing']))
   const [expandedGroups, setExpandedGroups] = useState(() => new Set())
 
@@ -224,29 +225,45 @@ function Sidebar({ selectedType, onSelectType, searchQuery, onSearchChange }) {
     <aside className="flex flex-col w-72 min-w-72 bg-slate-900 h-screen overflow-y-auto sticky top-0 border-r border-slate-800">
       {/* Header */}
       <div className="px-4 pt-5 pb-4 border-b border-slate-800">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-7 h-7 bg-indigo-500 rounded-md flex items-center justify-center shrink-0">
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        {/* Library switcher dropdown */}
+        <div className="mb-4">
+          <label className="block text-xs font-medium text-slate-500 mb-1.5 uppercase tracking-wide">Library</label>
+          <div className="relative">
+            <select
+              value={library}
+              onChange={(e) => onLibraryChange(e.target.value)}
+              className="w-full appearance-none bg-slate-800 text-slate-200 text-sm font-medium border border-slate-700 rounded-md pl-3 pr-8 py-1.5 focus:outline-none focus:border-indigo-500 cursor-pointer"
+            >
+              <option value="tailwind-plus">Tailwind Plus Components</option>
+              <option value="catalyst">Catalyst UI Kit</option>
+            </select>
+            <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
             </svg>
-          </div>
-          <div>
-            <h1 className="text-sm font-semibold text-white leading-none">Component Catalog</h1>
-            <p className="text-xs text-slate-500 mt-0.5">{stats.total} components</p>
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative">
-          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803a7.5 7.5 0 0010.607 10.607z" />
-          </svg>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search components…"
-            className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800 text-slate-200 placeholder-slate-500 rounded-md border border-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+        {library === 'tailwind-plus' && (
+          <>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-7 h-7 bg-indigo-500 rounded-md flex items-center justify-center shrink-0">
+                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                </svg>
+              </div>
+              <p className="text-xs text-slate-500">{stats.total} components</p>
+            </div>
+            {/* Search */}
+            <div className="relative">
+              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Search components…"
+                className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800 text-slate-200 placeholder-slate-500 rounded-md border border-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
           />
           {searchQuery && (
             <button
@@ -259,9 +276,12 @@ function Sidebar({ selectedType, onSelectType, searchQuery, onSearchChange }) {
             </button>
           )}
         </div>
+          </>
+        )}
       </div>
 
-      {/* Navigation tree */}
+      {/* Navigation tree — Tailwind Plus */}
+      {library === 'tailwind-plus' && (
       <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
         {Object.entries(catalog).map(([section, groups]) => {
           const isExpanded = expandedSections.has(section)
@@ -335,6 +355,30 @@ function Sidebar({ selectedType, onSelectType, searchQuery, onSearchChange }) {
           )
         })}
       </nav>
+      )}
+
+      {/* Catalyst component list */}
+      {library === 'catalyst' && (
+        <nav className="flex-1 px-2 py-3 overflow-y-auto">
+          <p className="px-2 pb-2 text-xs text-slate-500">{catalystComponents.length} components</p>
+          {catalystComponents.map((c) => (
+            <button
+              key={c.name}
+              onClick={() => onSelectCatalyst(c)}
+              className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-md transition-colors text-xs mb-0.5 ${
+                selectedCatalyst?.name === c.name
+                  ? 'bg-violet-600 text-white'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <svg className="w-3 h-3 shrink-0 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+              </svg>
+              {c.label}
+            </button>
+          ))}
+        </nav>
+      )}
     </aside>
   )
 }
@@ -600,10 +644,121 @@ function SearchResults({ query, onSelectType }) {
   )
 }
 
+// ── Catalyst code viewer ──────────────────────────────────────────────────────
+const CATALYST_TABS = [
+  { id: 'js', label: 'JavaScript' },
+  { id: 'ts', label: 'TypeScript' },
+]
+
+function CatalystCodeViewer({ component }) {
+  const [tab, setTab] = useState('js')
+  const [code, setCode] = useState(null)
+  const [copied, setCopied] = useState(false)
+
+  const extensions = useMemo(() => [javascript({ jsx: true, typescript: tab === 'ts' }), codeFoldGutter], [tab])
+
+  useEffect(() => {
+    setCode(null)
+    const loader = tab === 'js' ? component.jsLoader : component.tsLoader
+    if (loader) loader().then(setCode)
+  }, [component.name, tab])
+
+  const handleCopy = () => {
+    if (!code) return
+    navigator.clipboard.writeText(code)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div className="rounded-lg overflow-hidden text-sm">
+      <div className="flex items-center justify-between px-4 py-2 bg-[#1e2127] border-b border-white/5">
+        <div className="flex gap-1">
+          {CATALYST_TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                tab === t.id ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={handleCopy}
+          className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
+        >
+          {copied ? (
+            <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
+          ) : (
+            <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>Copy</>
+          )}
+        </button>
+      </div>
+      {!code ? (
+        <div className="bg-[#282c34] flex items-center justify-center h-32">
+          <div className="w-5 h-5 border-2 border-slate-600 border-t-slate-300 rounded-full animate-spin" />
+        </div>
+      ) : (
+        <CodeMirror
+          value={code}
+          extensions={extensions}
+          theme={oneDark}
+          editable={false}
+          maxHeight="75vh"
+          basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }}
+        />
+      )}
+    </div>
+  )
+}
+
+// ── Catalyst main panel ───────────────────────────────────────────────────────
+function CatalystPanel({ component }) {
+  if (!component) {
+    return (
+      <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
+        <div className="w-16 h-16 bg-violet-500/10 border border-violet-500/20 rounded-2xl flex items-center justify-center mb-6">
+          <svg className="w-8 h-8 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+          </svg>
+        </div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Catalyst UI Kit</h2>
+        <p className="text-gray-500 mb-6 max-w-md">
+          A collection of <strong className="text-gray-700">{catalystComponents.length} production-ready</strong> React components.
+          Select one from the sidebar to view its source.
+        </p>
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-w-lg">
+          {catalystComponents.map((c) => (
+            <div key={c.name} className="px-2 py-1.5 bg-violet-50 border border-violet-100 rounded-lg text-xs text-violet-700 font-medium text-center">
+              {c.label}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-6">
+      <div className="mb-5">
+        <span className="text-xs text-gray-400 uppercase tracking-wide font-semibold">Catalyst UI Kit</span>
+        <h2 className="text-xl font-bold text-gray-900 mt-1">{component.label}</h2>
+        <p className="text-sm text-gray-400 mt-0.5 font-mono">{component.name}.jsx / .tsx</p>
+      </div>
+      <CatalystCodeViewer component={component} />
+    </div>
+  )
+}
+
 // ── Main catalog app ──────────────────────────────────────────────────────────
 export default function CatalogApp() {
+  const [library, setLibrary] = useState('tailwind-plus')
   const [selectedType, setSelectedType] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCatalyst, setSelectedCatalyst] = useState(null)
 
   const handleSelectType = useCallback((typeInfo) => {
     setSelectedType(typeInfo)
@@ -614,14 +769,20 @@ export default function CatalogApp() {
     setSearchQuery(query)
   }, [])
 
+  const handleLibraryChange = useCallback((lib) => {
+    setLibrary(lib)
+    setSelectedType(null)
+    setSearchQuery('')
+    setSelectedCatalyst(null)
+  }, [])
+
   const renderMain = () => {
+    if (library === 'catalyst') {
+      return <CatalystPanel component={selectedCatalyst} />
+    }
+
     if (searchQuery) {
-      return (
-        <SearchResults
-          query={searchQuery}
-          onSelectType={handleSelectType}
-        />
-      )
+      return <SearchResults query={searchQuery} onSelectType={handleSelectType} />
     }
 
     if (selectedType) {
@@ -634,10 +795,14 @@ export default function CatalogApp() {
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden">
       <Sidebar
+        library={library}
+        onLibraryChange={handleLibraryChange}
         selectedType={selectedType}
         onSelectType={handleSelectType}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
+        selectedCatalyst={selectedCatalyst}
+        onSelectCatalyst={setSelectedCatalyst}
       />
       <main className="flex-1 overflow-auto flex flex-col bg-white">
         {renderMain()}
