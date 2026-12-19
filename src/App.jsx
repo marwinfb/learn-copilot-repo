@@ -1,6 +1,6 @@
-import CatalogApp from './catalog/CatalogApp'
+import { CourseArchiver } from './archiver/CourseArchiver'
 
 export default function App() {
-  return <CatalogApp />
+  return <CourseArchiver />
 }
 
