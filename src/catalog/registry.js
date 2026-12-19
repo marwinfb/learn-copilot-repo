@@ -92,3 +92,15 @@ export function searchCatalog(query) {
 
   return results
 }
+
+export function getComponentByPath(path) {
+  for (const [section, groups] of Object.entries(catalog)) {
+    for (const [group, types] of Object.entries(groups)) {
+      for (const [type, components] of Object.entries(types)) {
+        const component = components.find((c) => c.path === path)
+        if (component) return { section, group, type, component }
+      }
+    }
+  }
+  return null
+}
