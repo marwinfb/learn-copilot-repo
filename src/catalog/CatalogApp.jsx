@@ -1,11 +1,20 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import { catalog, getCatalogStats, searchCatalog, formatLabel } from './registry'
+import React, { useState, useCallback, useEffect, useMemo, useRef, createContext, useContext } from 'react'
+import { catalog, getCatalogStats, searchCatalog, formatLabel, getComponentByPath } from './registry'
 import { catalystComponents, formatCatalystLabel } from './catalystRegistry'
+import { useFavorites, useRecents, useDarkPreference } from './useLocalStorage'
 import CodeMirror from '@uiw/react-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
 import { html } from '@codemirror/lang-html'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { foldGutter } from '@codemirror/language'
+
+// ── Global preferences context ────────────────────────────────────────────────
+const CatalogContext = createContext({
+  favorites: new Set(),
+  toggleFavorite: () => {},
+  darkPreference: false,
+  setDarkPreference: () => {},
+})
 
 const FRAMEWORKS = [
   { id: 'react', label: 'React', ext: 'jsx' },
@@ -184,7 +193,8 @@ function CodeViewer({ component }) {
 }
 
 // ── Sidebar navigation ────────────────────────────────────────────────────────
-function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst }) {
+function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst, searchRef, recents }) {
+  const { favorites } = useContext(CatalogContext)
   const [expandedSections, setExpandedSections] = useState(() => new Set(['marketing']))
   const [expandedGroups, setExpandedGroups] = useState(() => new Set())
 
@@ -259,10 +269,12 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803a7.5 7.5 0 0010.607 10.607z" />
               </svg>
               <input
+                ref={searchRef}
+                data-search-input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search components…"
+                placeholder="Search  ⌘K"
                 className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800 text-slate-200 placeholder-slate-500 rounded-md border border-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
           />
           {searchQuery && (
@@ -279,6 +291,54 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
           </>
         )}
       </div>
+
+      {/* Favorites & Recents — Tailwind Plus only */}
+      {library === 'tailwind-plus' && (favorites.size > 0 || recents.length > 0) && (
+        <div className="border-b border-slate-800 py-2 px-2">
+          {/* Favorites */}
+          {favorites.size > 0 && (
+            <div className="mb-1">
+              <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">★ Favorites</div>
+              {[...favorites].map((path) => {
+                const info = getComponentByPath(path)
+                if (!info) return null
+                return (
+                  <button
+                    key={path}
+                    onClick={() => onSelectType({ section: info.section, group: info.group, type: info.type })}
+                    className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                  >
+                    <svg className="w-3 h-3 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                    </svg>
+                    <span className="truncate flex-1">{info.component.label}</span>
+                    <span className="text-slate-500 text-[10px] shrink-0">{formatLabel(info.type)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Recents */}
+          {recents.length > 0 && (
+            <div>
+              <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">🕒 Recent</div>
+              {recents.slice(0, 8).map((r, i) => (
+                <button
+                  key={i}
+                  onClick={() => onSelectType({ section: r.section, group: r.group, type: r.type })}
+                  className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                >
+                  <svg className="w-3 h-3 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span className="truncate">{r.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Navigation tree — Tailwind Plus */}
       {library === 'tailwind-plus' && (
@@ -300,7 +360,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                 <span className="text-sm font-medium text-slate-200 flex-1">
                   {SECTION_LABELS[section] ?? formatLabel(section)}
                 </span>
-                <span className="text-xs text-slate-600 font-mono">{stats.bySection[section]}</span>
+                <span className="text-xs text-slate-500 font-mono">{stats.bySection[section]}</span>
               </button>
 
               {isExpanded && Object.entries(groups).map(([group, types]) => {
@@ -322,7 +382,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                       <span className="text-xs font-medium text-slate-400 flex-1">
                         {formatLabel(group)}
                       </span>
-                      <span className="text-xs text-slate-600 font-mono">{groupCount}</span>
+                      <span className="text-xs text-slate-500 font-mono">{groupCount}</span>
                     </button>
 
                     {isGroupExpanded && Object.entries(types).map(([type, components]) => {
@@ -429,13 +489,22 @@ function WelcomeScreen({ onSelectType }) {
 
 // ── Single component card: inline preview + code toggle ───────────────────────
 function ComponentCard({ component }) {
+  const { favorites, toggleFavorite, darkPreference, setDarkPreference } = useContext(CatalogContext)
   const [mode, setMode] = useState('preview')
   const [viewport, setViewport] = useState('desktop')
-  const [isDark, setIsDark] = useState(false)
+  const [isDark, setIsDark] = useState(darkPreference)
   const [inView, setInView] = useState(false)
   const ref = useRef(null)
 
   const vp = VIEWPORTS.find((v) => v.id === viewport)
+  const isFavorite = favorites.has(component.path)
+  const componentId = component.path.replace('../components/', '').replace('.jsx', '')
+
+  const handleDarkToggle = () => {
+    const next = !isDark
+    setIsDark(next)
+    setDarkPreference(next) // persist as new default
+  }
 
   useEffect(() => {
     const el = ref.current
@@ -451,8 +520,8 @@ function ComponentCard({ component }) {
   return (
     <div ref={ref} className="rounded-xl border border-gray-200 overflow-hidden bg-white">
       {/* Card header */}
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-        <span className="text-sm font-medium text-gray-800 mr-auto">{component.label}</span>
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+        <span className="text-sm font-medium text-gray-800 mr-auto truncate">{component.label}</span>
 
         {mode === 'preview' && (
           <>
@@ -473,19 +542,17 @@ function ComponentCard({ component }) {
 
             {/* Dark mode toggle */}
             <button
-              onClick={() => setIsDark((d) => !d)}
+              onClick={handleDarkToggle}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
                 isDark ? 'bg-slate-700 text-yellow-300 hover:bg-slate-600' : 'bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700'
               }`}
             >
               {isDark ? (
-                // Sun icon
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
                 </svg>
               ) : (
-                // Moon icon
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
                 </svg>
@@ -493,6 +560,32 @@ function ComponentCard({ component }) {
             </button>
           </>
         )}
+
+        {/* Favorite button */}
+        <button
+          onClick={() => toggleFavorite(component.path)}
+          title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
+            isFavorite ? 'text-yellow-500 bg-yellow-50 hover:bg-yellow-100' : 'text-gray-400 bg-gray-200/60 hover:text-yellow-500 hover:bg-yellow-50'
+          }`}
+        >
+          <svg className="w-3.5 h-3.5" fill={isFavorite ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+          </svg>
+        </button>
+
+        {/* Open full-page preview */}
+        <a
+          href={`/preview.html?c=${encodeURIComponent(componentId)}${isDark ? '&dark=1' : ''}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open full-page preview"
+          className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-colors"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+          </svg>
+        </a>
 
         {/* Preview / Code toggle */}
         <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
@@ -812,11 +905,35 @@ export default function CatalogApp() {
   const [selectedType, setSelectedType] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCatalyst, setSelectedCatalyst] = useState(null)
+  const searchInputRef = useRef(null)
+
+  // Persistent preferences
+  const { favorites, toggleFavorite } = useFavorites()
+  const { recents, addRecent } = useRecents()
+  const [darkPreference, setDarkPreference] = useDarkPreference()
+
+  // ⌘K / Ctrl+K → focus search; Escape → clear search
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+      }
+      if (e.key === 'Escape' && document.activeElement === searchInputRef.current) {
+        handleSearchChange('')
+        searchInputRef.current?.blur()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
 
   const handleSelectType = useCallback((typeInfo) => {
     setSelectedType(typeInfo)
     setSearchQuery('')
-  }, [])
+    addRecent({ ...typeInfo, label: formatLabel(typeInfo.type) })
+  }, [addRecent])
 
   const handleSearchChange = useCallback((query) => {
     setSearchQuery(query)
@@ -833,33 +950,34 @@ export default function CatalogApp() {
     if (library === 'catalyst') {
       return <CatalystPanel component={selectedCatalyst} />
     }
-
     if (searchQuery) {
       return <SearchResults query={searchQuery} onSelectType={handleSelectType} />
     }
-
     if (selectedType) {
       return <ComponentGrid selectedType={selectedType} />
     }
-
     return <WelcomeScreen onSelectType={handleSelectType} />
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
-      <Sidebar
-        library={library}
-        onLibraryChange={handleLibraryChange}
-        selectedType={selectedType}
-        onSelectType={handleSelectType}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        selectedCatalyst={selectedCatalyst}
-        onSelectCatalyst={setSelectedCatalyst}
-      />
-      <main className="flex-1 overflow-auto flex flex-col bg-white">
-        {renderMain()}
-      </main>
-    </div>
+    <CatalogContext.Provider value={{ favorites, toggleFavorite, darkPreference, setDarkPreference }}>
+      <div className="flex h-screen bg-gray-50 overflow-hidden">
+        <Sidebar
+          library={library}
+          onLibraryChange={handleLibraryChange}
+          selectedType={selectedType}
+          onSelectType={handleSelectType}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          selectedCatalyst={selectedCatalyst}
+          onSelectCatalyst={setSelectedCatalyst}
+          searchRef={searchInputRef}
+          recents={recents}
+        />
+        <main className="flex-1 overflow-auto flex flex-col bg-white">
+          {renderMain()}
+        </main>
+      </div>
+    </CatalogContext.Provider>
   )
 }
