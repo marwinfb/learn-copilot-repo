@@ -61,3 +61,22 @@ export function useRecents(limit = 15) {
 export function useDarkPreference() {
   return useLocalStorage('catalog-dark-pref-v1', false)
 }
+
+// Per-component notes stored as { [path]: string }
+export function useNotes() {
+  const [notes, setNotes] = useLocalStorage('catalog-notes-v1', {})
+  const setNote = useCallback((path, text) => {
+    setNotes((prev) => {
+      const next = { ...prev }
+      if (text) next[path] = text
+      else delete next[path]
+      return next
+    })
+  }, [setNotes])
+  return { notes, setNote }
+}
+
+// Custom collections stored as [{ id, name, componentPaths[] }]
+export function useCollections() {
+  return useLocalStorage('catalog-collections-v1', [])
+}
