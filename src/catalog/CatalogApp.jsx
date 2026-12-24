@@ -307,7 +307,7 @@ function CodeViewer({ component }) {
           theme={oneDark}
           editable={false}
           maxHeight="75vh"
-          basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: false }}
+          basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }}
         />
       )}
     </div>
