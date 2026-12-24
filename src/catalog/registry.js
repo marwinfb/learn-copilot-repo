@@ -1,7 +1,8 @@
 const componentModules = import.meta.glob('../components/**/*.jsx')
-const rawModules = import.meta.glob('../components/**/*.jsx', { query: '?raw', import: 'default' })
+export const rawModules = import.meta.glob('../components/**/*.jsx', { query: '?raw', import: 'default' })
 const htmlRawModules = import.meta.glob('../components-html/**/*.html', { query: '?raw', import: 'default' })
 const vueRawModules = import.meta.glob('../components-vue/**/*.vue', { query: '?raw', import: 'default' })
+const v3RawModules = import.meta.glob('../components-v3/**/*.jsx', { query: '?raw', import: 'default' })
 
 export function formatLabel(slug) {
   return slug
@@ -35,6 +36,7 @@ function buildCatalog() {
       rawLoader: rawModules[path],
       htmlRawLoader: htmlRawModules[`../components-html/${relative}.html`],
       vueRawLoader: vueRawModules[`../components-vue/${relative}.vue`],
+      v3RawLoader: v3RawModules[`../components-v3/${relative}.jsx`],
     })
   }
 
