@@ -70,7 +70,7 @@ const SECTION_ICONS = {
 function Spinner() {
   return (
     <div className="flex items-center justify-center h-48">
-      <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
     </div>
   )
 }
@@ -219,29 +219,29 @@ function CodeViewer({ component }) {
   return (
     <div className="rounded-lg overflow-hidden text-sm">
       {/* Framework tabs + actions */}
-      <div className="flex items-center justify-between px-4 py-2 bg-[#1e2127] border-b border-white/5">
-        <div className="flex gap-1 flex-wrap">
+      <div className="border-b border-gray-200 bg-gray-50 px-4 flex items-center gap-0">
+        <div className="flex items-center gap-0 flex-wrap -mb-px">
           {FRAMEWORKS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFramework(f.id)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                 framework === f.id
-                  ? 'bg-white/10 text-white'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                  ? 'text-sky-600 border-sky-500'
+                  : 'text-gray-500 hover:text-gray-700 border-transparent hover:border-gray-300'
               }`}
             >
               {f.label}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1 ml-2 shrink-0">
+        <div className="flex items-center gap-1 ml-auto shrink-0">
           {/* Classes button */}
           <div ref={classesRef} className="relative">
             <button
               onClick={() => setShowClasses((v) => !v)}
               title="Extract Tailwind classes"
-              className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
@@ -281,7 +281,7 @@ function CodeViewer({ component }) {
           {framework !== 'v3diff' && (
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors"
             >
               {copied ? (
                 <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
@@ -402,7 +402,7 @@ function SimilarComponents({ component, section, group, type }) {
           <button
             key={s.path}
             onClick={() => onSelectType({ section: s.section, group: s.group, type: s.type })}
-            className="px-3 py-1 text-xs bg-white border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 text-gray-600 rounded-full transition-colors"
+            className="px-3 py-1 text-xs bg-white border border-gray-200 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 text-gray-600 rounded-full transition-colors"
           >
             {s.label}
           </button>
@@ -449,7 +449,7 @@ function CollectionDropdown({ component, onClose }) {
           onClick={() => toggle(col.id)}
           className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 transition-colors"
         >
-          <span className={`w-3.5 h-3.5 border rounded flex items-center justify-center shrink-0 ${isIn(col) ? 'bg-indigo-500 border-indigo-500' : 'border-gray-300'}`}>
+          <span className={`w-3.5 h-3.5 border rounded flex items-center justify-center shrink-0 ${isIn(col) ? 'bg-sky-500 border-sky-500' : 'border-gray-300'}`}>
             {isIn(col) && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>}
           </span>
           <span className="truncate flex-1 text-left">{col.name}</span>
@@ -464,14 +464,14 @@ function CollectionDropdown({ component, onClose }) {
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') setShowNew(false) }}
             placeholder="Collection name"
-            className="flex-1 text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-indigo-400"
+            className="flex-1 text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-sky-400"
           />
-          <button onClick={create} className="text-xs px-2 py-1 bg-indigo-500 text-white rounded hover:bg-indigo-600 transition-colors">+</button>
+          <button onClick={create} className="text-xs px-2 py-1 bg-sky-500 text-white rounded hover:bg-sky-600 transition-colors">+</button>
         </div>
       ) : (
         <button
           onClick={() => setShowNew(true)}
-          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors border-t border-gray-100 mt-1"
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-sky-600 hover:bg-sky-50 transition-colors border-t border-gray-100 mt-1"
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           New collection...
@@ -498,7 +498,7 @@ function CollectionsSection() {
 
   return (
     <div className="border-b border-slate-800 py-2 px-2">
-      <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">📁 Collections</div>
+      <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-widest">📁 Collections</div>
       {collections.map((col) => {
         const isOpen = expanded.has(col.id)
         return (
@@ -550,7 +550,7 @@ function CodeSearchResults({ query, results, loading }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 p-12">
-        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4" />
         <p className="text-sm text-gray-500">Searching code…</p>
       </div>
     )
@@ -569,17 +569,19 @@ function CodeSearchResults({ query, results, loading }) {
   return (
     <div className="p-6">
       <div className="mb-6">
-        <h2 className="text-lg font-bold text-gray-900">
-          Code matches for <span className="text-indigo-600">"{query}"</span>
+        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Code matches for <span className="text-sky-600">"{query}"</span>
         </h2>
-        <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
+        <div className="flex items-center gap-2 mt-0.5">
+          <span className="bg-sky-50 text-sky-700 text-xs font-medium px-2 py-0.5 rounded-full">{results.length} component{results.length !== 1 ? 's' : ''}</span>
+        </div>
       </div>
       <div className="space-y-4">
         {results.slice(0, 60).map(({ section, group, type, component, matches }) => (
           <div key={component.path} className="border border-gray-200 rounded-lg overflow-hidden">
             <button
               onClick={() => onSelectType({ section, group, type })}
-              className="w-full flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100 hover:bg-indigo-50 text-left transition-colors"
+              className="w-full flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100 hover:bg-sky-50 text-left transition-colors"
             >
               <span className="text-sm font-medium text-gray-800">{component.label}</span>
               <span className="text-xs text-gray-400 ml-auto shrink-0">{formatLabel(type)}</span>
@@ -632,7 +634,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
             <select
               value={library}
               onChange={(e) => onLibraryChange(e.target.value)}
-              className="w-full appearance-none bg-slate-800 text-slate-200 text-sm font-medium border border-slate-700 rounded-md pl-3 pr-8 py-1.5 focus:outline-none focus:border-indigo-500 cursor-pointer"
+              className="w-full appearance-none bg-slate-800 text-slate-200 text-sm font-medium border border-slate-700 rounded-md pl-3 pr-8 py-1.5 focus:outline-none focus:border-sky-500 cursor-pointer"
             >
               <option value="tailwind-plus">Tailwind Plus Components</option>
               <option value="catalyst">Catalyst UI Kit</option>
@@ -646,12 +648,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
         {library === 'tailwind-plus' && (
           <>
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 bg-indigo-500 rounded-md flex items-center justify-center shrink-0">
-                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-                </svg>
-              </div>
-              <p className="text-xs text-slate-500">{stats.total} components</p>
+              <p className="text-xs text-slate-400">{stats.total} components</p>
             </div>
 
             {/* Search + mode toggle */}
@@ -667,7 +664,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={searchMode === 'code' ? 'Search code…' : 'Search  ⌘K'}
-                  className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800 text-slate-200 placeholder-slate-500 rounded-md border border-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800/80 text-slate-200 placeholder-slate-500 rounded-lg border border-slate-700 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
                 />
                 {searchQuery && (
                   <button
@@ -707,7 +704,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
             <div className="border-b border-slate-800 py-2 px-2">
               {favorites.size > 0 && (
                 <div className="mb-1">
-                  <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">★ Favorites</div>
+                  <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-widest">★ Favorites</div>
                   {[...favorites].map((path) => {
                     const info = getComponentByPath(path)
                     if (!info) return null
@@ -739,7 +736,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
               )}
               {recents.length > 0 && (
                 <div>
-                  <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">🕒 Recent</div>
+                  <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-widest">🕒 Recent</div>
                   {recents.slice(0, 8).map((r, i) => (
                     <button
                       key={i}
@@ -778,8 +775,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                       <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
                     </svg>
                   </span>
-                  <span className="text-slate-400">{SECTION_ICONS[section]}</span>
-                  <span className="text-sm font-medium text-slate-200 flex-1">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest flex-1">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
                   <span className="text-xs text-slate-500 font-mono">{stats.bySection[section]}</span>
                 </button>
 
@@ -813,12 +809,14 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                           <button
                             key={type}
                             onClick={() => onSelectType({ section, group, type })}
-                            className={`w-full flex items-center justify-between gap-2 px-3 py-1 ml-3 rounded-md text-left transition-colors ${
-                              isSelected ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                            className={`w-full flex items-center justify-between gap-2 py-1 ml-3 text-left transition-colors ${
+                              isSelected
+                                ? 'text-white font-medium border-l-2 border-sky-500 pl-3 pr-3'
+                                : 'text-slate-300 hover:text-white pl-3 pr-3 border-l-2 border-transparent'
                             }`}
                           >
                             <span className="text-xs truncate">{formatLabel(type)}</span>
-                            <span className={`text-xs font-mono shrink-0 ${isSelected ? 'text-indigo-200' : 'text-slate-600'}`}>
+                            <span className="text-xs font-mono text-slate-500 shrink-0">
                               {components.length}
                             </span>
                           </button>
@@ -841,10 +839,10 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
             <button
               key={c.name}
               onClick={() => onSelectCatalyst(c)}
-              className={`w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-md transition-colors text-xs mb-0.5 ${
+              className={`w-full text-left flex items-center gap-2 py-1.5 transition-colors text-xs mb-0.5 ${
                 selectedCatalyst?.name === c.name
-                  ? 'bg-violet-600 text-white'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                  ? 'text-white font-medium border-l-2 border-sky-500 pl-3 pr-3'
+                  : 'text-slate-300 hover:text-white pl-3 pr-3 border-l-2 border-transparent'
               }`}
             >
               <svg className="w-3 h-3 shrink-0 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -864,15 +862,15 @@ function WelcomeScreen({ onSelectType }) {
   const stats = getCatalogStats()
 
   const sectionColors = {
-    'application-ui': 'bg-violet-500/10 border-violet-500/20 text-violet-400',
-    ecommerce: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
-    marketing: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400',
+    'application-ui': 'text-sky-600',
+    ecommerce: 'text-emerald-600',
+    marketing: 'text-violet-600',
   }
 
   return (
     <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
-      <div className="w-16 h-16 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center mb-6">
-        <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <div className="w-16 h-16 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex items-center justify-center mb-6">
+        <svg className="w-8 h-8 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
         </svg>
       </div>
@@ -885,10 +883,10 @@ function WelcomeScreen({ onSelectType }) {
         {Object.entries(stats.bySection).map(([section, count]) => (
           <div
             key={section}
-            className={`flex flex-col items-center p-5 rounded-xl border ${sectionColors[section] ?? 'bg-gray-50 border-gray-200 text-gray-500'}`}
+            className="bg-white rounded-2xl shadow-sm p-6 flex flex-col items-center"
           >
-            <span className="text-3xl font-bold">{count}</span>
-            <span className="text-xs font-medium mt-1 text-center">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+            <span className={`text-3xl font-bold ${sectionColors[section] ?? 'text-gray-900'}`}>{count}</span>
+            <span className="text-xs font-medium text-gray-500 mt-1 text-center">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
           </div>
         ))}
       </div>
@@ -945,18 +943,18 @@ function ComponentCard({ component, section, group, type }) {
   const displayHeight = (scrollLock ? 400 : iframeHeight) * (zoom / 100)
 
   return (
-    <div ref={ref} className="rounded-xl border border-gray-200 overflow-hidden bg-white">
+    <div ref={ref} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
       {/* Card header */}
-      <div className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex-wrap">
-        <span className="text-sm font-medium text-gray-800 mr-auto truncate">{component.label}</span>
+      <div className="flex items-center gap-1.5 px-4 py-3 bg-white border-b border-gray-100 flex-wrap">
+        <span className="text-sm font-semibold text-gray-900 mr-auto truncate">{component.label}</span>
 
         {mode === 'preview' && (
           <>
             {/* Viewport */}
-            <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
+            <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
               {VIEWPORTS.map((v) => (
                 <button key={v.id} onClick={() => setViewport(v.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${viewport === v.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${viewport === v.id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
                   {v.label}
                 </button>
               ))}
@@ -966,7 +964,7 @@ function ComponentCard({ component, section, group, type }) {
             <button
               onClick={() => setScrollLock((v) => !v)}
               title={scrollLock ? 'Auto-height mode' : 'Fixed-height scroll mode'}
-              className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${scrollLock ? 'bg-blue-100 text-blue-600 hover:bg-blue-200' : 'bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700'}`}
+              className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${scrollLock ? 'bg-gray-900 text-white hover:bg-gray-800' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 {scrollLock
@@ -977,7 +975,7 @@ function ComponentCard({ component, section, group, type }) {
             </button>
 
             {/* Background color picker */}
-            <label title="Preview background color" className="relative flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 hover:bg-gray-200 cursor-pointer transition-colors">
+            <label title="Preview background color" className="relative flex items-center justify-center w-7 h-7 rounded-md hover:bg-gray-100 cursor-pointer transition-colors">
               <div className="w-4 h-4 rounded border border-gray-400/40" style={{ backgroundColor: bgColor }} />
               <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
                 className="absolute inset-0 opacity-0 w-full h-full cursor-pointer rounded-lg" />
@@ -986,7 +984,7 @@ function ComponentCard({ component, section, group, type }) {
             {/* Dark mode toggle */}
             <button onClick={handleDarkToggle}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${isDark ? 'bg-slate-700 text-yellow-300 hover:bg-slate-600' : 'bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700'}`}>
+              className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${isDark ? 'bg-gray-900 text-yellow-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}>
               {isDark ? (
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" /></svg>
               ) : (
@@ -999,7 +997,7 @@ function ComponentCard({ component, section, group, type }) {
         {/* Note button */}
         <button onClick={() => setShowNote((v) => !v)}
           title={hasNote ? 'View/edit note' : 'Add note'}
-          className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${hasNote ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-gray-400 bg-gray-200/60 hover:bg-gray-200 hover:text-gray-600'}`}>
+          className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${hasNote ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}>
           <svg className="w-3.5 h-3.5" fill={hasNote ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
           </svg>
@@ -1010,7 +1008,7 @@ function ComponentCard({ component, section, group, type }) {
           <button
             onClick={() => setShowCollections((v) => !v)}
             title="Add to collection"
-            className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 text-gray-400 hover:bg-gray-200 hover:text-gray-600 transition-colors"
+            className="flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
@@ -1022,7 +1020,7 @@ function ComponentCard({ component, section, group, type }) {
         {/* Favorite */}
         <button onClick={() => toggleFavorite(component.path)}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${isFavorite ? 'text-yellow-500 bg-yellow-50 hover:bg-yellow-100' : 'text-gray-400 bg-gray-200/60 hover:text-yellow-500 hover:bg-yellow-50'}`}>
+          className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${isFavorite ? 'text-yellow-500 bg-yellow-50 hover:bg-yellow-100' : 'text-gray-500 hover:text-yellow-500 hover:bg-yellow-50'}`}>
           <svg className="w-3.5 h-3.5" fill={isFavorite ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
           </svg>
@@ -1031,21 +1029,21 @@ function ComponentCard({ component, section, group, type }) {
         {/* Open full page */}
         <a href={`/preview.html?c=${encodeURIComponent(componentId)}${isDark ? '&dark=1' : ''}`}
           target="_blank" rel="noopener noreferrer" title="Open full-page preview"
-          className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-colors">
+          className="flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
           </svg>
         </a>
 
         {/* Preview / Code toggle */}
-        <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
+        <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
           <button onClick={() => setMode('preview')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'preview' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             Preview
           </button>
           <button onClick={() => setMode('code')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'code' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'code' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg>
             Code
           </button>
@@ -1069,7 +1067,10 @@ function ComponentCard({ component, section, group, type }) {
       {inView ? (
         mode === 'preview' ? (
           <>
-            <div className="flex justify-center py-4" style={{ backgroundColor: bgColor }}>
+            <div
+              className={`flex justify-center py-4 ${bgColor === '#ffffff' ? (isDark ? 'dark-preview-checkerboard' : 'preview-checkerboard') : ''}`}
+              style={bgColor !== '#ffffff' ? { backgroundColor: bgColor } : {}}
+            >
               <div
                 className="w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out"
                 style={vp.width ? { maxWidth: vp.width } : {}}
@@ -1094,7 +1095,7 @@ function ComponentCard({ component, section, group, type }) {
               <input
                 type="range" min={50} max={150} value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="flex-1 h-1 accent-indigo-500 cursor-pointer"
+                className="flex-1 h-1 accent-sky-500 cursor-pointer"
               />
               <span className="text-xs text-gray-500 font-mono w-9 text-right shrink-0">{zoom}%</span>
               {zoom !== 100 && (
@@ -1108,13 +1109,13 @@ function ComponentCard({ component, section, group, type }) {
             )}
           </>
         ) : (
-          <div className="p-5 bg-slate-900 rounded-b-xl">
+          <div className="p-5 bg-slate-900 rounded-b-2xl">
             <CodeViewer component={component} />
           </div>
         )
       ) : (
         <div className="h-48 bg-gray-50 flex items-center justify-center">
-          <div className="w-5 h-5 border-2 border-gray-300 border-t-indigo-400 rounded-full animate-spin" />
+        <div className="w-5 h-5 border-2 border-gray-300 border-t-sky-400 rounded-full animate-spin" />
         </div>
       )}
     </div>
@@ -1136,10 +1137,11 @@ function ComponentGrid({ selectedType }) {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
           <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
         </nav>
-        <h2 className="text-xl font-bold text-gray-900">{formatLabel(type)}</h2>
-        <p className="text-sm text-gray-400 mt-0.5">
-          {components.length} variant{components.length !== 1 ? 's' : ''} · drag the right handle on each preview to resize
-        </p>
+        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{formatLabel(type)}</h2>
+        <div className="flex items-center gap-2 mt-0.5">
+          <span className="bg-sky-50 text-sky-700 text-xs font-medium px-2 py-0.5 rounded-full">{components.length} variant{components.length !== 1 ? 's' : ''}</span>
+          <span className="text-sm text-gray-400">drag the preview to resize</span>
+        </div>
       </div>
       <div className="space-y-6">
         {components.map((component) => (
@@ -1175,10 +1177,12 @@ function SearchResults({ query }) {
   return (
     <div className="p-6">
       <div className="mb-6">
-        <h2 className="text-lg font-bold text-gray-900">
-          Results for <span className="text-indigo-600">"{query}"</span>
+        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Results for <span className="text-sky-600">"{query}"</span>
         </h2>
-        <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
+        <div className="flex items-center gap-2 mt-0.5">
+          <span className="bg-sky-50 text-sky-700 text-xs font-medium px-2 py-0.5 rounded-full">{results.length} component{results.length !== 1 ? 's' : ''}</span>
+        </div>
       </div>
       <div className="space-y-8">
         {Object.entries(grouped).map(([key, { section, group, type, components }]) => (
@@ -1186,7 +1190,7 @@ function SearchResults({ query }) {
             <div className="flex items-start justify-between gap-4 mb-4">
               <button
                 onClick={() => onSelectType({ section, group, type })}
-                className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-indigo-600 transition-colors"
+                className="flex items-center gap-2 text-sm font-semibold text-gray-900 hover:text-sky-600 transition-colors"
               >
                 <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
@@ -1235,16 +1239,16 @@ function CatalystCodeViewer({ component }) {
 
   return (
     <div className="rounded-lg overflow-hidden text-sm">
-      <div className="flex items-center justify-between px-4 py-2 bg-[#1e2127] border-b border-white/5">
-        <div className="flex gap-1">
+      <div className="border-b border-gray-200 bg-gray-50 px-4 flex items-center gap-0">
+        <div className="flex items-center gap-0 -mb-px">
           {CATALYST_TABS.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${tab === t.id ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'}`}>
+              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === t.id ? 'text-sky-600 border-sky-500' : 'text-gray-500 hover:text-gray-700 border-transparent hover:border-gray-300'}`}>
               {t.label}
             </button>
           ))}
         </div>
-        <button onClick={handleCopy} className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors">
+        <button onClick={handleCopy} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 ml-auto transition-colors">
           {copied
             ? <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
             : <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>Copy</>
@@ -1268,8 +1272,8 @@ function CatalystPanel({ component }) {
   if (!component) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
-        <div className="w-16 h-16 bg-violet-500/10 border border-violet-500/20 rounded-2xl flex items-center justify-center mb-6">
-          <svg className="w-8 h-8 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <div className="w-16 h-16 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex items-center justify-center mb-6">
+          <svg className="w-8 h-8 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
           </svg>
         </div>
@@ -1280,7 +1284,7 @@ function CatalystPanel({ component }) {
         </p>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-w-lg">
           {catalystComponents.map((c) => (
-            <div key={c.name} className="px-2 py-1.5 bg-violet-50 border border-violet-100 rounded-lg text-xs text-violet-700 font-medium text-center">
+            <div key={c.name} className="px-2 py-1.5 bg-white shadow-sm rounded-lg text-xs text-gray-700 font-medium text-center">
               {c.label}
             </div>
           ))}
@@ -1299,9 +1303,9 @@ function CatalystPanel({ component }) {
         <p className="text-sm text-gray-400 mt-0.5 font-mono">{component.name}.jsx / .tsx</p>
       </div>
       {component.demoLoader && (
-        <div className="rounded-xl border border-gray-200 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-            <span className="text-sm font-medium text-gray-700">Preview</span>
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100">
+            <span className="text-sm font-semibold text-gray-900">Preview</span>
           </div>
           <CatalystIframePreview componentId={iframeComponentId} label={component.label} />
         </div>
@@ -1475,7 +1479,7 @@ export default function CatalogApp() {
           onSearchModeChange={setSearchMode}
           onExportZip={handleExportZip}
         />
-        <main className="flex-1 overflow-auto flex flex-col bg-white">
+        <main className="flex-1 overflow-auto flex flex-col bg-gray-50">
           {renderMain()}
         </main>
       </div>
