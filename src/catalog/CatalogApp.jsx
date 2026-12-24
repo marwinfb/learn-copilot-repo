@@ -1,12 +1,14 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef, createContext, useContext } from 'react'
-import { catalog, getCatalogStats, searchCatalog, formatLabel, getComponentByPath } from './registry'
+import { catalog, getCatalogStats, searchCatalog, formatLabel, getComponentByPath, rawModules } from './registry'
 import { catalystComponents, formatCatalystLabel } from './catalystRegistry'
-import { useFavorites, useRecents, useDarkPreference } from './useLocalStorage'
+import { useFavorites, useRecents, useDarkPreference, useNotes, useCollections } from './useLocalStorage'
 import CodeMirror from '@uiw/react-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
 import { html } from '@codemirror/lang-html'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { foldGutter } from '@codemirror/language'
+import { diffLines } from 'diff'
+import JSZip from 'jszip'
 
 // ── Global preferences context ────────────────────────────────────────────────
 const CatalogContext = createContext({
@@ -14,22 +16,29 @@ const CatalogContext = createContext({
   toggleFavorite: () => {},
   darkPreference: false,
   setDarkPreference: () => {},
+  notes: {},
+  setNote: () => {},
+  collections: [],
+  setCollections: () => {},
+  onSelectType: () => {},
 })
 
 const FRAMEWORKS = [
-  { id: 'react', label: 'React', ext: 'jsx' },
-  { id: 'html',  label: 'HTML',  ext: 'html' },
-  { id: 'vue',   label: 'Vue',   ext: 'vue' },
+  { id: 'react',   label: 'React',   ext: 'jsx' },
+  { id: 'html',    label: 'HTML',    ext: 'html' },
+  { id: 'vue',     label: 'Vue',     ext: 'vue' },
+  { id: 'snippet', label: 'Snippet', ext: 'jsx' },
+  { id: 'v3diff',  label: 'v3 Diff', ext: null },
 ]
 
 function getLang(frameworkId) {
-  if (frameworkId === 'react') return javascript({ jsx: true })
+  if (frameworkId === 'react' || frameworkId === 'snippet') return javascript({ jsx: true })
   return html()
 }
 
 const codeFoldGutter = foldGutter({
-  openText: '−',   // shown when block is expanded (click to collapse)
-  closedText: '+', // shown when block is collapsed (click to expand)
+  openText: '−',
+  closedText: '+',
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -66,10 +75,251 @@ function Spinner() {
   )
 }
 
-// ── Iframe-based component preview (correct responsive breakpoints) ───────────
-function IframePreview({ component, isDark = false }) {
-  const [iframeHeight, setIframeHeight] = useState(400)
+// ── Snippet generator (feature 7) ─────────────────────────────────────────────
+function generateSnippet(code) {
+  if (!code) return ''
+  let r = code
+  r = r.replace(/^['"]use client['"]\s*\n?/m, '')
+  r = r.replace(/^import\s[^\n]+\n?/gm, '')
+  // Remove data const arrays/objects (multi-line)
+  r = r.replace(/^(?:export\s+)?(?:const|let|var)\s+\w+\s*=\s*\[[\s\S]*?\]\s*\n/gm, '')
+  r = r.replace(/^(?:export\s+)?(?:const|let|var)\s+\w+\s*=\s*\{[\s\S]*?\}\s*\n/gm, '')
+  // Remove className attributes
+  r = r.replace(/\s+className=(?:"[^"]*"|'[^']*'|\{[^{}]*\})/g, '')
+  // Replace string values with placeholders
+  r = r.replace(/"[A-Z][^"]{1,80}"/g, '"Label"')
+  r = r.replace(/'[A-Z][^']{1,80}'/g, "'Label'")
+  r = r.replace(/(?<=>)[^<>{}\n]{5,120}(?=<)/g, 'Text')
+  r = r.replace(/\n{3,}/g, '\n\n')
+  return r.trim()
+}
+
+// ── Tailwind class extractor (feature 8) ─────────────────────────────────────
+function extractTailwindClasses(code) {
+  if (!code) return []
+  const classes = new Set()
+  for (const m of code.matchAll(/className="([^"]+)"/g))
+    m[1].split(/\s+/).filter(Boolean).forEach((c) => classes.add(c))
+  for (const m of code.matchAll(/className=\{`([^`]+)`\}/g))
+    m[1].split(/[\s\n]+/).filter((c) => c && !/^\$\{/.test(c)).forEach((c) => classes.add(c))
+  for (const m of code.matchAll(/className=\{[^}]*['"]([^'"]+)['"]/g))
+    m[1].split(/\s+/).filter(Boolean).forEach((c) => classes.add(c))
+  return [...classes].sort()
+}
+
+// ── Diff viewer (feature 9) ───────────────────────────────────────────────────
+function DiffViewer({ v4Code, v3Code }) {
+  if (v3Code === undefined) {
+    return (
+      <div className="bg-[#282c34] flex items-center justify-center h-32">
+        <div className="w-5 h-5 border-2 border-slate-600 border-t-slate-300 rounded-full animate-spin" />
+      </div>
+    )
+  }
+  if (v3Code === null) {
+    return <div className="bg-[#282c34] p-6 text-slate-400 text-sm text-center">Not available in v3</div>
+  }
+  const diff = diffLines(v3Code, v4Code ?? '')
+  return (
+    <div className="bg-[#282c34] overflow-auto max-h-[75vh]">
+      <pre className="text-xs font-mono p-4 leading-5">
+        {diff.map((part, i) => {
+          const lines = part.value.split('\n').filter((_, li, arr) => li < arr.length - 1 || arr[li])
+          return lines.map((line, li) => (
+            <div
+              key={`${i}-${li}`}
+              style={{
+                color: part.added ? '#4ade80' : part.removed ? '#f87171' : '#6b7280',
+                backgroundColor: part.added ? 'rgba(74,222,128,0.07)' : part.removed ? 'rgba(248,113,113,0.07)' : 'transparent',
+                paddingLeft: 4,
+              }}
+            >
+              {(part.added ? '+ ' : part.removed ? '- ' : '  ') + line}
+            </div>
+          ))
+        })}
+      </pre>
+    </div>
+  )
+}
+
+// ── Code viewer ───────────────────────────────────────────────────────────────
+function CodeViewer({ component }) {
+  const [framework, setFramework] = useState('react')
+  const [code, setCode] = useState(null)
+  const [v3Code, setV3Code] = useState(undefined)
+  const [copied, setCopied] = useState(false)
+  const [showClasses, setShowClasses] = useState(false)
+  const [classesCopied, setClassesCopied] = useState(false)
+  const classesRef = useRef(null)
+
+  const extensions = useMemo(
+    () => (framework === 'v3diff' ? [] : [getLang(framework), codeFoldGutter]),
+    [framework],
+  )
+
+  useEffect(() => {
+    if (framework === 'v3diff') return
+    setCode(null)
+    const loader =
+      framework === 'react' || framework === 'snippet' ? component.rawLoader
+      : framework === 'html' ? component.htmlRawLoader
+      : component.vueRawLoader
+
+    if (!loader) { setCode('// Not available for this component'); return }
+    loader().then((raw) => {
+      const clean = (framework === 'react' || framework === 'snippet')
+        ? raw.replace(/^['"]use client['"]\s*\n?/, '')
+        : raw
+      setCode(framework === 'snippet' ? generateSnippet(clean) : clean)
+    })
+  }, [component.path, framework])
+
+  useEffect(() => {
+    if (framework !== 'v3diff') return
+    setCode(null)
+    setV3Code(undefined)
+    Promise.all([
+      component.rawLoader
+        ? component.rawLoader().then((r) => r.replace(/^['"]use client['"]\s*\n?/, ''))
+        : Promise.resolve(null),
+      component.v3RawLoader ? component.v3RawLoader() : Promise.resolve(null),
+    ]).then(([v4, v3]) => {
+      setCode(v4)
+      setV3Code(v3)
+    })
+  }, [component.path, framework])
+
+  // Close classes popover on outside click
+  useEffect(() => {
+    if (!showClasses) return
+    const h = (e) => { if (!classesRef.current?.contains(e.target)) setShowClasses(false) }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  }, [showClasses])
+
+  const handleCopy = () => {
+    if (!code) return
+    navigator.clipboard.writeText(code)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  const tailwindClasses = useMemo(
+    () => (framework === 'v3diff' ? [] : extractTailwindClasses(code)),
+    [code, framework],
+  )
+
+  const handleCopyClasses = () => {
+    navigator.clipboard.writeText(tailwindClasses.join(' '))
+    setClassesCopied(true)
+    setTimeout(() => setClassesCopied(false), 2000)
+  }
+
+  return (
+    <div className="rounded-lg overflow-hidden text-sm">
+      {/* Framework tabs + actions */}
+      <div className="flex items-center justify-between px-4 py-2 bg-[#1e2127] border-b border-white/5">
+        <div className="flex gap-1 flex-wrap">
+          {FRAMEWORKS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFramework(f.id)}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                framework === f.id
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1 ml-2 shrink-0">
+          {/* Classes button */}
+          <div ref={classesRef} className="relative">
+            <button
+              onClick={() => setShowClasses((v) => !v)}
+              title="Extract Tailwind classes"
+              className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6z" />
+              </svg>
+              Classes
+            </button>
+            {showClasses && (
+              <div className="absolute right-0 top-full mt-1 w-80 max-h-64 bg-[#1e2127] border border-white/10 rounded-lg shadow-xl z-50 flex flex-col">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-white/5 shrink-0">
+                  <span className="text-xs text-slate-300 font-medium">{tailwindClasses.length} classes</span>
+                  <div className="flex gap-1">
+                    <button
+                      onClick={handleCopyClasses}
+                      className="px-2 py-0.5 text-xs text-slate-400 hover:text-white hover:bg-white/5 rounded transition-colors"
+                    >
+                      {classesCopied ? '✓ Copied' : 'Copy all'}
+                    </button>
+                    <button
+                      onClick={() => setShowClasses(false)}
+                      className="px-2 py-0.5 text-xs text-slate-400 hover:text-white hover:bg-white/5 rounded transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+                <div className="overflow-y-auto p-3">
+                  {tailwindClasses.length === 0
+                    ? <p className="text-xs text-slate-500 italic">No classes found</p>
+                    : <p className="text-xs font-mono text-slate-300 leading-relaxed break-all">{tailwindClasses.join(' ')}</p>
+                  }
+                </div>
+              </div>
+            )}
+          </div>
+          {/* Copy button (not shown for diff) */}
+          {framework !== 'v3diff' && (
+            <button
+              onClick={handleCopy}
+              className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
+            >
+              {copied ? (
+                <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
+              ) : (
+                <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>Copy</>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Editor */}
+      {framework === 'v3diff' ? (
+        <DiffViewer v4Code={code} v3Code={v3Code} />
+      ) : !code ? (
+        <div className="bg-[#282c34] flex items-center justify-center h-32">
+          <div className="w-5 h-5 border-2 border-slate-600 border-t-slate-300 rounded-full animate-spin" />
+        </div>
+      ) : (
+        <CodeMirror
+          value={code}
+          extensions={extensions}
+          theme={oneDark}
+          editable={false}
+          maxHeight="75vh"
+          basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: false }}
+        />
+      )}
+    </div>
+  )
+}
+
+// ── Iframe-based component preview ────────────────────────────────────────────
+function IframePreview({ component, isDark = false, fixedHeight = null, onHeightChange }) {
+  const [autoHeight, setAutoHeight] = useState(400)
   const [loading, setLoading] = useState(true)
+
+  const iframeHeight = fixedHeight ?? autoHeight
 
   const componentId = useMemo(
     () => component.path.replace('../components/', '').replace('.jsx', ''),
@@ -81,13 +331,14 @@ function IframePreview({ component, isDark = false }) {
     [componentId],
   )
 
-  // Reset and re-listen whenever the component or dark mode changes
   useEffect(() => {
     setLoading(true)
-    setIframeHeight(400)
+    if (!fixedHeight) setAutoHeight(400)
     const handler = (e) => {
       if (e.data?.type === 'tw-catalog-height' && e.data.iframeId === iframeId) {
-        setIframeHeight(Math.max(e.data.height, 200))
+        const h = Math.max(e.data.height, 200)
+        setAutoHeight(h)
+        onHeightChange?.(h)
         setLoading(false)
       }
     }
@@ -114,111 +365,255 @@ const VIEWPORTS = [
   { id: 'mobile',  label: 'Mobile',  width: 390 },
 ]
 
-// ── Code viewer ───────────────────────────────────────────────────────────────
-function CodeViewer({ component }) {
-  const [framework, setFramework] = useState('react')
-  const [code, setCode] = useState(null)
-  const [copied, setCopied] = useState(false)
+// ── Similar components (feature 5) ────────────────────────────────────────────
+function SimilarComponents({ component, section, group, type }) {
+  const { onSelectType } = useContext(CatalogContext)
 
-  const extensions = useMemo(() => [getLang(framework), codeFoldGutter], [framework])
+  const similar = useMemo(() => {
+    const result = []
+    const sameType = catalog[section]?.[group]?.[type] ?? []
+    for (const c of sameType) {
+      if (c.path !== component.path && result.length < 4)
+        result.push({ ...c, type, group, section })
+    }
+    if (result.length >= 4) return result
+    const types = Object.keys(catalog[section]?.[group] ?? {})
+    const idx = types.indexOf(type)
+    for (let delta = 1; result.length < 4 && delta < types.length; delta++) {
+      for (const offset of [delta, -delta]) {
+        const adjType = types[idx + offset]
+        if (!adjType) continue
+        for (const c of (catalog[section]?.[group]?.[adjType] ?? [])) {
+          if (result.length >= 4) break
+          result.push({ ...c, type: adjType, group, section })
+        }
+      }
+    }
+    return result
+  }, [component.path, section, group, type])
 
-  useEffect(() => {
-    setCode(null)
-    const loader =
-      framework === 'react' ? component.rawLoader
-      : framework === 'html' ? component.htmlRawLoader
-      : component.vueRawLoader
+  if (!similar.length) return null
 
-    if (!loader) { setCode('// Not available for this component'); return }
-    loader().then((raw) => {
-      setCode(framework === 'react' ? raw.replace(/^['"]use client['"]\s*\n?/, '') : raw)
-    })
-  }, [component.path, framework])
+  return (
+    <div className="px-4 py-3 bg-gray-50 border-t border-gray-100">
+      <p className="text-xs font-medium text-gray-500 mb-2">You might also like</p>
+      <div className="flex flex-wrap gap-1.5">
+        {similar.map((s) => (
+          <button
+            key={s.path}
+            onClick={() => onSelectType({ section: s.section, group: s.group, type: s.type })}
+            className="px-3 py-1 text-xs bg-white border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 text-gray-600 rounded-full transition-colors"
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
-  const handleCopy = () => {
-    if (!code) return
-    navigator.clipboard.writeText(code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+// ── Collection dropdown (feature 10) ──────────────────────────────────────────
+function CollectionDropdown({ component, onClose }) {
+  const { collections, setCollections } = useContext(CatalogContext)
+  const [newName, setNewName] = useState('')
+  const [showNew, setShowNew] = useState(false)
+
+  const isIn = (col) => col.componentPaths.includes(component.path)
+
+  const toggle = (colId) => {
+    setCollections((prev) => prev.map((col) => {
+      if (col.id !== colId) return col
+      const paths = isIn(col)
+        ? col.componentPaths.filter((p) => p !== component.path)
+        : [...col.componentPaths, component.path]
+      return { ...col, componentPaths: paths }
+    }))
+  }
+
+  const create = () => {
+    const name = newName.trim()
+    if (!name) return
+    setCollections((prev) => [...prev, { id: `col-${Date.now()}`, name, componentPaths: [component.path] }])
+    setNewName('')
+    setShowNew(false)
   }
 
   return (
-    <div className="rounded-lg overflow-hidden text-sm">
-      {/* Framework tabs + copy */}
-      <div className="flex items-center justify-between px-4 py-2 bg-[#1e2127] border-b border-white/5">
-        <div className="flex gap-1">
-          {FRAMEWORKS.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFramework(f.id)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                framework === f.id
-                  ? 'bg-white/10 text-white'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+    <div className="absolute right-0 top-full mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
+      {collections.length === 0 && !showNew && (
+        <p className="px-3 py-2 text-xs text-gray-400">No collections yet</p>
+      )}
+      {collections.map((col) => (
         <button
-          onClick={handleCopy}
-          className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
+          key={col.id}
+          onClick={() => toggle(col.id)}
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 transition-colors"
         >
-          {copied ? (
-            <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
-          ) : (
-            <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>Copy</>
-          )}
+          <span className={`w-3.5 h-3.5 border rounded flex items-center justify-center shrink-0 ${isIn(col) ? 'bg-indigo-500 border-indigo-500' : 'border-gray-300'}`}>
+            {isIn(col) && <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>}
+          </span>
+          <span className="truncate flex-1 text-left">{col.name}</span>
+          <span className="text-gray-400 shrink-0">{col.componentPaths.length}</span>
         </button>
-      </div>
-
-      {/* Editor */}
-      {!code ? (
-        <div className="bg-[#282c34] flex items-center justify-center h-32">
-          <div className="w-5 h-5 border-2 border-slate-600 border-t-slate-300 rounded-full animate-spin" />
+      ))}
+      {showNew ? (
+        <div className="px-2 py-1.5 flex gap-1 border-t border-gray-100 mt-1">
+          <input
+            autoFocus
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') setShowNew(false) }}
+            placeholder="Collection name"
+            className="flex-1 text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-indigo-400"
+          />
+          <button onClick={create} className="text-xs px-2 py-1 bg-indigo-500 text-white rounded hover:bg-indigo-600 transition-colors">+</button>
         </div>
       ) : (
-        <CodeMirror
-          value={code}
-          extensions={extensions}
-          theme={oneDark}
-          editable={false}
-          maxHeight="75vh"
-          basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: false }}
-        />
+        <button
+          onClick={() => setShowNew(true)}
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors border-t border-gray-100 mt-1"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          New collection...
+        </button>
       )}
     </div>
   )
 }
 
+// ── Collections sidebar section (feature 10) ──────────────────────────────────
+function CollectionsSection() {
+  const { collections, setCollections, onSelectType } = useContext(CatalogContext)
+  const [expanded, setExpanded] = useState(() => new Set())
+
+  const toggle = (id) => setExpanded((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
+
+  const remove = (colId, path) => {
+    setCollections((prev) => prev.map((c) =>
+      c.id === colId ? { ...c, componentPaths: c.componentPaths.filter((p) => p !== path) } : c
+    ))
+  }
+
+  if (!collections.length) return null
+
+  return (
+    <div className="border-b border-slate-800 py-2 px-2">
+      <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">📁 Collections</div>
+      {collections.map((col) => {
+        const isOpen = expanded.has(col.id)
+        return (
+          <div key={col.id}>
+            <button
+              onClick={() => toggle(col.id)}
+              className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-left hover:bg-slate-800 transition-colors"
+            >
+              <span className={`text-slate-500 transition-transform ${isOpen ? 'rotate-90' : ''}`}>
+                <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                </svg>
+              </span>
+              <span className="text-xs text-slate-300 flex-1 truncate">{col.name}</span>
+              <span className="text-xs text-slate-500 font-mono shrink-0">{col.componentPaths.length}</span>
+            </button>
+            {isOpen && col.componentPaths.map((path) => {
+              const info = getComponentByPath(path)
+              if (!info) return null
+              return (
+                <div key={path} className="ml-6 flex items-center gap-1 group pr-1">
+                  <button
+                    onClick={() => onSelectType({ section: info.section, group: info.group, type: info.type })}
+                    className="flex-1 text-left px-2 py-0.5 text-xs text-slate-400 hover:text-slate-200 truncate transition-colors"
+                  >
+                    {info.component.label}
+                  </button>
+                  <button
+                    onClick={() => remove(col.id, path)}
+                    className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center text-slate-500 hover:text-red-400 transition-all shrink-0"
+                    title="Remove from collection"
+                  >
+                    ×
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// ── Code search results (feature 6) ───────────────────────────────────────────
+function CodeSearchResults({ query, results, loading }) {
+  const { onSelectType } = useContext(CatalogContext)
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center flex-1 p-12">
+        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-sm text-gray-500">Searching code…</p>
+      </div>
+    )
+  }
+
+  if (!results.length) {
+    return (
+      <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
+        <div className="text-5xl mb-4">🔍</div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">No code matches for "{query}"</h3>
+        <p className="text-sm text-gray-500">Try a different search term</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-6">
+      <div className="mb-6">
+        <h2 className="text-lg font-bold text-gray-900">
+          Code matches for <span className="text-indigo-600">"{query}"</span>
+        </h2>
+        <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
+      </div>
+      <div className="space-y-4">
+        {results.slice(0, 60).map(({ section, group, type, component, matches }) => (
+          <div key={component.path} className="border border-gray-200 rounded-lg overflow-hidden">
+            <button
+              onClick={() => onSelectType({ section, group, type })}
+              className="w-full flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100 hover:bg-indigo-50 text-left transition-colors"
+            >
+              <span className="text-sm font-medium text-gray-800">{component.label}</span>
+              <span className="text-xs text-gray-400 ml-auto shrink-0">{formatLabel(type)}</span>
+            </button>
+            <div className="p-3 bg-slate-900">
+              {matches.map(({ line, lineNum }) => (
+                <div key={lineNum} className="font-mono text-xs flex gap-2 leading-5">
+                  <span className="text-slate-500 w-8 shrink-0 text-right select-none">{lineNum}</span>
+                  <span className="text-slate-300 truncate">{line.trim()}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // ── Sidebar navigation ────────────────────────────────────────────────────────
-function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst, searchRef, recents }) {
-  const { favorites } = useContext(CatalogContext)
+function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst, searchRef, recents, searchMode, onSearchModeChange, onExportZip }) {
+  const { favorites, collections } = useContext(CatalogContext)
   const [expandedSections, setExpandedSections] = useState(() => new Set(['marketing']))
   const [expandedGroups, setExpandedGroups] = useState(() => new Set())
 
   const stats = getCatalogStats()
 
   const toggleSection = (section) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev)
-      if (next.has(section)) next.delete(section)
-      else next.add(section)
-      return next
-    })
+    setExpandedSections((prev) => { const n = new Set(prev); n.has(section) ? n.delete(section) : n.add(section); return n })
   }
-
   const toggleGroup = (key) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
+    setExpandedGroups((prev) => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n })
   }
 
-  // Auto-expand to show selected type
   useEffect(() => {
     if (!selectedType) return
     const { section, group } = selectedType
@@ -226,16 +621,11 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
     setExpandedGroups((prev) => new Set([...prev, `${section}.${group}`]))
   }, [selectedType?.section, selectedType?.group])
 
-  // Count per type for display
-  function countFor(section, group, type) {
-    return catalog[section]?.[group]?.[type]?.length ?? 0
-  }
-
   return (
     <aside className="flex flex-col w-72 min-w-72 bg-slate-900 h-screen overflow-y-auto sticky top-0 border-r border-slate-800">
       {/* Header */}
       <div className="px-4 pt-5 pb-4 border-b border-slate-800">
-        {/* Library switcher dropdown */}
+        {/* Library switcher */}
         <div className="mb-4">
           <label className="block text-xs font-medium text-slate-500 mb-1.5 uppercase tracking-wide">Library</label>
           <div className="relative">
@@ -263,158 +653,184 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
               </div>
               <p className="text-xs text-slate-500">{stats.total} components</p>
             </div>
-            {/* Search */}
-            <div className="relative">
-              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803a7.5 7.5 0 0010.607 10.607z" />
-              </svg>
-              <input
-                ref={searchRef}
-                data-search-input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search  ⌘K"
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800 text-slate-200 placeholder-slate-500 rounded-md border border-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => onSearchChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          )}
-        </div>
+
+            {/* Search + mode toggle */}
+            <div className="space-y-1.5">
+              <div className="relative">
+                <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input
+                  ref={searchRef}
+                  data-search-input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder={searchMode === 'code' ? 'Search code…' : 'Search  ⌘K'}
+                  className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800 text-slate-200 placeholder-slate-500 rounded-md border border-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => onSearchChange('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+              {/* Search mode toggle */}
+              <div className="flex items-center gap-0.5 bg-slate-800 rounded-md p-0.5">
+                <button
+                  onClick={() => onSearchModeChange('names')}
+                  className={`flex-1 py-0.5 text-[10px] font-medium rounded transition-colors ${searchMode === 'names' ? 'bg-slate-700 text-slate-200' : 'text-slate-500 hover:text-slate-400'}`}
+                >
+                  Search names
+                </button>
+                <button
+                  onClick={() => onSearchModeChange('code')}
+                  className={`flex-1 py-0.5 text-[10px] font-medium rounded transition-colors ${searchMode === 'code' ? 'bg-slate-700 text-slate-200' : 'text-slate-500 hover:text-slate-400'}`}
+                >
+                  Search code
+                </button>
+              </div>
+            </div>
           </>
         )}
       </div>
 
-      {/* Favorites & Recents — Tailwind Plus only */}
-      {library === 'tailwind-plus' && (favorites.size > 0 || recents.length > 0) && (
-        <div className="border-b border-slate-800 py-2 px-2">
-          {/* Favorites */}
-          {favorites.size > 0 && (
-            <div className="mb-1">
-              <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">★ Favorites</div>
-              {[...favorites].map((path) => {
-                const info = getComponentByPath(path)
-                if (!info) return null
-                return (
+      {/* Favorites, Recents, Collections — Tailwind Plus only */}
+      {library === 'tailwind-plus' && (
+        <>
+          {(favorites.size > 0 || recents.length > 0) && (
+            <div className="border-b border-slate-800 py-2 px-2">
+              {favorites.size > 0 && (
+                <div className="mb-1">
+                  <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">★ Favorites</div>
+                  {[...favorites].map((path) => {
+                    const info = getComponentByPath(path)
+                    if (!info) return null
+                    return (
+                      <button
+                        key={path}
+                        onClick={() => onSelectType({ section: info.section, group: info.group, type: info.type })}
+                        className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                      >
+                        <svg className="w-3 h-3 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                        </svg>
+                        <span className="truncate flex-1">{info.component.label}</span>
+                        <span className="text-slate-500 text-[10px] shrink-0">{formatLabel(info.type)}</span>
+                      </button>
+                    )
+                  })}
+                  {/* Export ZIP button */}
                   <button
-                    key={path}
-                    onClick={() => onSelectType({ section: info.section, group: info.group, type: info.type })}
-                    className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                    onClick={onExportZip}
+                    className="w-full flex items-center gap-1.5 px-2 py-1 mt-0.5 text-xs text-slate-500 hover:text-slate-200 hover:bg-slate-800 rounded-md transition-colors"
                   >
-                    <svg className="w-3 h-3 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
                     </svg>
-                    <span className="truncate flex-1">{info.component.label}</span>
-                    <span className="text-slate-500 text-[10px] shrink-0">{formatLabel(info.type)}</span>
+                    Export ZIP ({favorites.size})
                   </button>
-                )
-              })}
+                </div>
+              )}
+              {recents.length > 0 && (
+                <div>
+                  <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">🕒 Recent</div>
+                  {recents.slice(0, 8).map((r, i) => (
+                    <button
+                      key={i}
+                      onClick={() => onSelectType({ section: r.section, group: r.group, type: r.type })}
+                      className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                    >
+                      <svg className="w-3 h-3 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span className="truncate">{r.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {/* Recents */}
-          {recents.length > 0 && (
-            <div>
-              <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">🕒 Recent</div>
-              {recents.slice(0, 8).map((r, i) => (
-                <button
-                  key={i}
-                  onClick={() => onSelectType({ section: r.section, group: r.group, type: r.type })}
-                  className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
-                >
-                  <svg className="w-3 h-3 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span className="truncate">{r.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+          {/* Collections */}
+          <CollectionsSection />
+        </>
       )}
 
       {/* Navigation tree — Tailwind Plus */}
       {library === 'tailwind-plus' && (
-      <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {Object.entries(catalog).map(([section, groups]) => {
-          const isExpanded = expandedSections.has(section)
-          return (
-            <div key={section}>
-              <button
-                onClick={() => toggleSection(section)}
-                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-slate-800 transition-colors group"
-              >
-                <span className={`text-slate-400 group-hover:text-slate-300 transition-colors ${isExpanded ? 'rotate-90' : ''} transition-transform`}>
-                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                  </svg>
-                </span>
-                <span className="text-slate-400">{SECTION_ICONS[section]}</span>
-                <span className="text-sm font-medium text-slate-200 flex-1">
-                  {SECTION_LABELS[section] ?? formatLabel(section)}
-                </span>
-                <span className="text-xs text-slate-500 font-mono">{stats.bySection[section]}</span>
-              </button>
+        <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
+          {Object.entries(catalog).map(([section, groups]) => {
+            const isExpanded = expandedSections.has(section)
+            return (
+              <div key={section}>
+                <button
+                  onClick={() => toggleSection(section)}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-slate-800 transition-colors group"
+                >
+                  <span className={`text-slate-400 group-hover:text-slate-300 transition-all ${isExpanded ? 'rotate-90' : ''}`}>
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </span>
+                  <span className="text-slate-400">{SECTION_ICONS[section]}</span>
+                  <span className="text-sm font-medium text-slate-200 flex-1">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+                  <span className="text-xs text-slate-500 font-mono">{stats.bySection[section]}</span>
+                </button>
 
-              {isExpanded && Object.entries(groups).map(([group, types]) => {
-                const groupKey = `${section}.${group}`
-                const isGroupExpanded = expandedGroups.has(groupKey)
-                const groupCount = Object.values(types).reduce((s, c) => s + c.length, 0)
+                {isExpanded && Object.entries(groups).map(([group, types]) => {
+                  const groupKey = `${section}.${group}`
+                  const isGroupExpanded = expandedGroups.has(groupKey)
+                  const groupCount = Object.values(types).reduce((s, c) => s + c.length, 0)
 
-                return (
-                  <div key={group} className="ml-4">
-                    <button
-                      onClick={() => toggleGroup(groupKey)}
-                      className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-left hover:bg-slate-800 transition-colors group"
-                    >
-                      <span className={`text-slate-600 group-hover:text-slate-500 ${isGroupExpanded ? 'rotate-90' : ''} transition-transform`}>
-                        <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                        </svg>
-                      </span>
-                      <span className="text-xs font-medium text-slate-400 flex-1">
-                        {formatLabel(group)}
-                      </span>
-                      <span className="text-xs text-slate-500 font-mono">{groupCount}</span>
-                    </button>
+                  return (
+                    <div key={group} className="ml-4">
+                      <button
+                        onClick={() => toggleGroup(groupKey)}
+                        className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-left hover:bg-slate-800 transition-colors group"
+                      >
+                        <span className={`text-slate-600 group-hover:text-slate-500 transition-all ${isGroupExpanded ? 'rotate-90' : ''}`}>
+                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                          </svg>
+                        </span>
+                        <span className="text-xs font-medium text-slate-400 flex-1">{formatLabel(group)}</span>
+                        <span className="text-xs text-slate-500 font-mono">{groupCount}</span>
+                      </button>
 
-                    {isGroupExpanded && Object.entries(types).map(([type, components]) => {
-                      const isSelected =
-                        selectedType?.section === section &&
-                        selectedType?.group === group &&
-                        selectedType?.type === type
+                      {isGroupExpanded && Object.entries(types).map(([type, components]) => {
+                        const isSelected =
+                          selectedType?.section === section &&
+                          selectedType?.group === group &&
+                          selectedType?.type === type
 
-                      return (
-                        <button
-                          key={type}
-                          onClick={() => onSelectType({ section, group, type })}
-                          className={`w-full flex items-center justify-between gap-2 px-3 py-1 ml-3 rounded-md text-left transition-colors ${
-                            isSelected
-                              ? 'bg-indigo-600 text-white'
-                              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                          }`}
-                        >
-                          <span className="text-xs truncate">{formatLabel(type)}</span>
-                          <span className={`text-xs font-mono shrink-0 ${isSelected ? 'text-indigo-200' : 'text-slate-600'}`}>
-                            {components.length}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-      </nav>
+                        return (
+                          <button
+                            key={type}
+                            onClick={() => onSelectType({ section, group, type })}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-1 ml-3 rounded-md text-left transition-colors ${
+                              isSelected ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                            }`}
+                          >
+                            <span className="text-xs truncate">{formatLabel(type)}</span>
+                            <span className={`text-xs font-mono shrink-0 ${isSelected ? 'text-indigo-200' : 'text-slate-600'}`}>
+                              {components.length}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </nav>
       )}
 
       {/* Catalyst component list */}
@@ -465,7 +881,6 @@ function WelcomeScreen({ onSelectType }) {
         Browse <strong className="text-gray-700">{stats.total} professionally designed</strong> React components.
         Select a category from the sidebar to get started.
       </p>
-
       <div className="grid grid-cols-3 gap-4 w-full max-w-lg">
         {Object.entries(stats.bySection).map(([section, count]) => (
           <div
@@ -473,37 +888,40 @@ function WelcomeScreen({ onSelectType }) {
             className={`flex flex-col items-center p-5 rounded-xl border ${sectionColors[section] ?? 'bg-gray-50 border-gray-200 text-gray-500'}`}
           >
             <span className="text-3xl font-bold">{count}</span>
-            <span className="text-xs font-medium mt-1 text-center">
-              {SECTION_LABELS[section] ?? formatLabel(section)}
-            </span>
+            <span className="text-xs font-medium mt-1 text-center">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
           </div>
         ))}
       </div>
-
-      <p className="mt-8 text-sm text-gray-400">
-        💡 Use the sidebar search to find components by name or category
-      </p>
+      <p className="mt-8 text-sm text-gray-400">💡 Use the sidebar search to find components by name or category</p>
     </div>
   )
 }
 
-// ── Single component card: inline preview + code toggle ───────────────────────
-function ComponentCard({ component }) {
-  const { favorites, toggleFavorite, darkPreference, setDarkPreference } = useContext(CatalogContext)
+// ── Single component card ─────────────────────────────────────────────────────
+function ComponentCard({ component, section, group, type }) {
+  const { favorites, toggleFavorite, darkPreference, setDarkPreference, notes, setNote } = useContext(CatalogContext)
   const [mode, setMode] = useState('preview')
   const [viewport, setViewport] = useState('desktop')
   const [isDark, setIsDark] = useState(darkPreference)
+  const [bgColor, setBgColor] = useState('#ffffff')
+  const [zoom, setZoom] = useState(100)
+  const [scrollLock, setScrollLock] = useState(false)
+  const [iframeHeight, setIframeHeight] = useState(400)
+  const [showNote, setShowNote] = useState(false)
+  const [showCollections, setShowCollections] = useState(false)
   const [inView, setInView] = useState(false)
   const ref = useRef(null)
+  const collRef = useRef(null)
 
   const vp = VIEWPORTS.find((v) => v.id === viewport)
   const isFavorite = favorites.has(component.path)
+  const hasNote = !!(notes[component.path])
   const componentId = component.path.replace('../components/', '').replace('.jsx', '')
 
   const handleDarkToggle = () => {
     const next = !isDark
     setIsDark(next)
-    setDarkPreference(next) // persist as new default
+    setDarkPreference(next)
   }
 
   useEffect(() => {
@@ -517,71 +935,103 @@ function ComponentCard({ component }) {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    if (!showCollections) return
+    const h = (e) => { if (!collRef.current?.contains(e.target)) setShowCollections(false) }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  }, [showCollections])
+
+  const displayHeight = (scrollLock ? 400 : iframeHeight) * (zoom / 100)
+
   return (
     <div ref={ref} className="rounded-xl border border-gray-200 overflow-hidden bg-white">
       {/* Card header */}
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+      <div className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex-wrap">
         <span className="text-sm font-medium text-gray-800 mr-auto truncate">{component.label}</span>
 
         {mode === 'preview' && (
           <>
-            {/* Viewport buttons */}
+            {/* Viewport */}
             <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
               {VIEWPORTS.map((v) => (
-                <button
-                  key={v.id}
-                  onClick={() => setViewport(v.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                    viewport === v.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
+                <button key={v.id} onClick={() => setViewport(v.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${viewport === v.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
                   {v.label}
                 </button>
               ))}
             </div>
 
-            {/* Dark mode toggle */}
+            {/* Scroll lock */}
             <button
-              onClick={handleDarkToggle}
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
-                isDark ? 'bg-slate-700 text-yellow-300 hover:bg-slate-600' : 'bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700'
-              }`}
+              onClick={() => setScrollLock((v) => !v)}
+              title={scrollLock ? 'Auto-height mode' : 'Fixed-height scroll mode'}
+              className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${scrollLock ? 'bg-blue-100 text-blue-600 hover:bg-blue-200' : 'bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700'}`}
             >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                {scrollLock
+                  ? <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                  : <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                }
+              </svg>
+            </button>
+
+            {/* Background color picker */}
+            <label title="Preview background color" className="relative flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 hover:bg-gray-200 cursor-pointer transition-colors">
+              <div className="w-4 h-4 rounded border border-gray-400/40" style={{ backgroundColor: bgColor }} />
+              <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
+                className="absolute inset-0 opacity-0 w-full h-full cursor-pointer rounded-lg" />
+            </label>
+
+            {/* Dark mode toggle */}
+            <button onClick={handleDarkToggle}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${isDark ? 'bg-slate-700 text-yellow-300 hover:bg-slate-600' : 'bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700'}`}>
               {isDark ? (
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
-                </svg>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" /></svg>
               ) : (
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
-                </svg>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" /></svg>
               )}
             </button>
           </>
         )}
 
-        {/* Favorite button */}
-        <button
-          onClick={() => toggleFavorite(component.path)}
+        {/* Note button */}
+        <button onClick={() => setShowNote((v) => !v)}
+          title={hasNote ? 'View/edit note' : 'Add note'}
+          className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${hasNote ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-gray-400 bg-gray-200/60 hover:bg-gray-200 hover:text-gray-600'}`}>
+          <svg className="w-3.5 h-3.5" fill={hasNote ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+          </svg>
+        </button>
+
+        {/* Add to collection */}
+        <div ref={collRef} className="relative">
+          <button
+            onClick={() => setShowCollections((v) => !v)}
+            title="Add to collection"
+            className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 text-gray-400 hover:bg-gray-200 hover:text-gray-600 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+            </svg>
+          </button>
+          {showCollections && <CollectionDropdown component={component} onClose={() => setShowCollections(false)} />}
+        </div>
+
+        {/* Favorite */}
+        <button onClick={() => toggleFavorite(component.path)}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
-            isFavorite ? 'text-yellow-500 bg-yellow-50 hover:bg-yellow-100' : 'text-gray-400 bg-gray-200/60 hover:text-yellow-500 hover:bg-yellow-50'
-          }`}
-        >
+          className={`flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${isFavorite ? 'text-yellow-500 bg-yellow-50 hover:bg-yellow-100' : 'text-gray-400 bg-gray-200/60 hover:text-yellow-500 hover:bg-yellow-50'}`}>
           <svg className="w-3.5 h-3.5" fill={isFavorite ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
           </svg>
         </button>
 
-        {/* Open full-page preview */}
-        <a
-          href={`/preview.html?c=${encodeURIComponent(componentId)}${isDark ? '&dark=1' : ''}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open full-page preview"
-          className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-colors"
-        >
+        {/* Open full page */}
+        <a href={`/preview.html?c=${encodeURIComponent(componentId)}${isDark ? '&dark=1' : ''}`}
+          target="_blank" rel="noopener noreferrer" title="Open full-page preview"
+          className="flex items-center justify-center w-7 h-7 rounded-lg bg-gray-200/60 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-colors">
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
           </svg>
@@ -589,43 +1039,74 @@ function ComponentCard({ component }) {
 
         {/* Preview / Code toggle */}
         <div className="flex items-center gap-0.5 bg-gray-200/60 rounded-lg p-0.5">
-          <button
-            onClick={() => setMode('preview')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-              mode === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
+          <button onClick={() => setMode('preview')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'preview' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             Preview
           </button>
-          <button
-            onClick={() => setMode('code')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-              mode === 'code' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
-            </svg>
+          <button onClick={() => setMode('code')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'code' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg>
             Code
           </button>
         </div>
       </div>
 
+      {/* Note panel */}
+      {showNote && (
+        <div className="border-b border-gray-100 px-4 py-3 bg-amber-50/50">
+          <textarea
+            value={notes[component.path] ?? ''}
+            onChange={(e) => setNote(component.path, e.target.value)}
+            placeholder="Add a note about this component…"
+            rows={3}
+            className="w-full text-sm text-gray-700 bg-white border border-amber-200 rounded-lg p-2.5 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-300 resize-none"
+          />
+        </div>
+      )}
+
       {/* Content */}
       {inView ? (
         mode === 'preview' ? (
-          <div className={`flex justify-center py-4 transition-colors ${isDark ? 'bg-slate-800' : 'bg-white'}`}>
-            <div
-              className="w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out"
-              style={vp.width ? { maxWidth: vp.width } : {}}
-            >
-              <IframePreview component={component} isDark={isDark} />
+          <>
+            <div className="flex justify-center py-4" style={{ backgroundColor: bgColor }}>
+              <div
+                className="w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out"
+                style={vp.width ? { maxWidth: vp.width } : {}}
+              >
+                {/* Zoom + scroll-lock wrapper */}
+                <div style={{ overflow: 'hidden', height: displayHeight }}>
+                  <div style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top left' }}>
+                    <IframePreview
+                      component={component}
+                      isDark={isDark}
+                      fixedHeight={scrollLock ? 400 : null}
+                      onHeightChange={(h) => setIframeHeight(h)}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+
+            {/* Zoom slider */}
+            <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 border-t border-gray-100">
+              <span className="text-xs text-gray-400 shrink-0">Zoom</span>
+              <input
+                type="range" min={50} max={150} value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+                className="flex-1 h-1 accent-indigo-500 cursor-pointer"
+              />
+              <span className="text-xs text-gray-500 font-mono w-9 text-right shrink-0">{zoom}%</span>
+              {zoom !== 100 && (
+                <button onClick={() => setZoom(100)} className="text-xs text-gray-400 hover:text-indigo-500 transition-colors" title="Reset zoom">↺</button>
+              )}
+            </div>
+
+            {/* Similar components */}
+            {section && group && type && (
+              <SimilarComponents component={component} section={section} group={group} type={type} />
+            )}
+          </>
         ) : (
           <div className="p-5 bg-slate-900 rounded-b-xl">
             <CodeViewer component={component} />
@@ -650,13 +1131,9 @@ function ComponentGrid({ selectedType }) {
       <div className="mb-6">
         <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-2">
           <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-          </svg>
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
           <span>{formatLabel(group)}</span>
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-          </svg>
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
           <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
         </nav>
         <h2 className="text-xl font-bold text-gray-900">{formatLabel(type)}</h2>
@@ -664,10 +1141,9 @@ function ComponentGrid({ selectedType }) {
           {components.length} variant{components.length !== 1 ? 's' : ''} · drag the right handle on each preview to resize
         </p>
       </div>
-
       <div className="space-y-6">
         {components.map((component) => (
-          <ComponentCard key={component.path} component={component} />
+          <ComponentCard key={component.path} component={component} section={section} group={group} type={type} />
         ))}
       </div>
     </div>
@@ -675,7 +1151,8 @@ function ComponentGrid({ selectedType }) {
 }
 
 // ── Search results view ───────────────────────────────────────────────────────
-function SearchResults({ query, onSelectType }) {
+function SearchResults({ query }) {
+  const { onSelectType } = useContext(CatalogContext)
   const results = searchCatalog(query)
 
   if (!results.length) {
@@ -688,7 +1165,6 @@ function SearchResults({ query, onSelectType }) {
     )
   }
 
-  // Group results by section/group/type
   const grouped = {}
   for (const result of results) {
     const key = `${result.section}/${result.group}/${result.type}`
@@ -704,30 +1180,24 @@ function SearchResults({ query, onSelectType }) {
         </h2>
         <p className="text-sm text-gray-400 mt-0.5">{results.length} component{results.length !== 1 ? 's' : ''}</p>
       </div>
-
       <div className="space-y-8">
         {Object.entries(grouped).map(([key, { section, group, type, components }]) => (
           <div key={key}>
-            {/* Type heading */}
             <div className="flex items-start justify-between gap-4 mb-4">
               <button
                 onClick={() => onSelectType({ section, group, type })}
                 className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-indigo-600 transition-colors"
               >
                 <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                </svg>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
                 <span>{formatLabel(group)}</span>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                </svg>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
                 <span className="text-gray-900 font-semibold">{formatLabel(type)}</span>
               </button>
             </div>
             <div className="space-y-6">
               {components.map((component) => (
-                <ComponentCard key={component.path} component={component} />
+                <ComponentCard key={component.path} component={component} section={section} group={group} type={type} />
               ))}
             </div>
           </div>
@@ -768,26 +1238,17 @@ function CatalystCodeViewer({ component }) {
       <div className="flex items-center justify-between px-4 py-2 bg-[#1e2127] border-b border-white/5">
         <div className="flex gap-1">
           {CATALYST_TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                tab === t.id ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-              }`}
-            >
+            <button key={t.id} onClick={() => setTab(t.id)}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${tab === t.id ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'}`}>
               {t.label}
             </button>
           ))}
         </div>
-        <button
-          onClick={handleCopy}
-          className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors"
-        >
-          {copied ? (
-            <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
-          ) : (
-            <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>Copy</>
-          )}
+        <button onClick={handleCopy} className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-md transition-colors">
+          {copied
+            ? <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>Copied!</>
+            : <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>Copy</>
+          }
         </button>
       </div>
       {!code ? (
@@ -795,14 +1256,8 @@ function CatalystCodeViewer({ component }) {
           <div className="w-5 h-5 border-2 border-slate-600 border-t-slate-300 rounded-full animate-spin" />
         </div>
       ) : (
-        <CodeMirror
-          value={code}
-          extensions={extensions}
-          theme={oneDark}
-          editable={false}
-          maxHeight="75vh"
-          basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }}
-        />
+        <CodeMirror value={code} extensions={extensions} theme={oneDark} editable={false} maxHeight="75vh"
+          basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }} />
       )}
     </div>
   )
@@ -834,13 +1289,6 @@ function CatalystPanel({ component }) {
     )
   }
 
-  // Build a synthetic component object compatible with IframePreview
-  const previewComponent = component.demoLoader
-    ? { path: `../components/catalyst-demos/${component.name}.jsx`, label: component.label, loader: component.demoLoader }
-    : null
-
-  // IframePreview expects paths like ../components/X.jsx → preview-entry maps ./components/X.jsx
-  // For catalyst demos, path is ./catalyst-demos/X.jsx
   const iframeComponentId = `catalyst-demos/${component.name}`
 
   return (
@@ -850,8 +1298,6 @@ function CatalystPanel({ component }) {
         <h2 className="text-xl font-bold text-gray-900 mt-1">{component.label}</h2>
         <p className="text-sm text-gray-400 mt-0.5 font-mono">{component.name}.jsx / .tsx</p>
       </div>
-
-      {/* Live preview */}
       {component.demoLoader && (
         <div className="rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
@@ -860,14 +1306,11 @@ function CatalystPanel({ component }) {
           <CatalystIframePreview componentId={iframeComponentId} label={component.label} />
         </div>
       )}
-
-      {/* Code */}
       <CatalystCodeViewer component={component} />
     </div>
   )
 }
 
-// Minimal iframe preview for Catalyst demos (no dark mode toggle needed here)
 function CatalystIframePreview({ componentId, label }) {
   const [iframeHeight, setIframeHeight] = useState(300)
   const [loading, setLoading] = useState(true)
@@ -889,12 +1332,8 @@ function CatalystIframePreview({ componentId, label }) {
   const src = `/preview.html?c=${encodeURIComponent(componentId)}&iid=${encodeURIComponent(iframeId)}`
   return (
     <div className="bg-white">
-      <iframe
-        key={iframeId}
-        src={src}
-        title={label}
-        style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }}
-      />
+      <iframe key={iframeId} src={src} title={label}
+        style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }} />
     </div>
   )
 }
@@ -904,15 +1343,69 @@ export default function CatalogApp() {
   const [library, setLibrary] = useState('tailwind-plus')
   const [selectedType, setSelectedType] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [searchMode, setSearchMode] = useState('names')
+  const [codeSearchResults, setCodeSearchResults] = useState([])
+  const [codeSearchLoading, setCodeSearchLoading] = useState(false)
   const [selectedCatalyst, setSelectedCatalyst] = useState(null)
   const searchInputRef = useRef(null)
 
-  // Persistent preferences
   const { favorites, toggleFavorite } = useFavorites()
   const { recents, addRecent } = useRecents()
   const [darkPreference, setDarkPreference] = useDarkPreference()
+  const { notes, setNote } = useNotes()
+  const [collections, setCollections] = useCollections()
 
-  // ⌘K / Ctrl+K → focus search; Escape → clear search
+  // Code search effect (feature 6)
+  useEffect(() => {
+    if (searchMode !== 'code' || !searchQuery.trim()) {
+      setCodeSearchResults([])
+      setCodeSearchLoading(false)
+      return
+    }
+    setCodeSearchLoading(true)
+    const timer = setTimeout(async () => {
+      const q = searchQuery.toLowerCase()
+      const results = []
+      for (const [path, loader] of Object.entries(rawModules)) {
+        const raw = await loader()
+        const lines = raw.split('\n')
+        const matches = lines
+          .map((line, i) => ({ line, lineNum: i + 1 }))
+          .filter(({ line }) => line.toLowerCase().includes(q))
+        if (matches.length) {
+          const info = getComponentByPath(path)
+          if (info) results.push({ ...info, matches: matches.slice(0, 3) })
+        }
+      }
+      setCodeSearchResults(results)
+      setCodeSearchLoading(false)
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [searchQuery, searchMode])
+
+  // Export favorites as ZIP (feature 11)
+  const handleExportZip = useCallback(async () => {
+    const zip = new JSZip()
+    const paths = [...favorites]
+    const readmeLines = ['# Favorite Components\n', `Exported ${paths.length} components.\n`]
+    for (const path of paths) {
+      const loader = rawModules[path]
+      if (!loader) continue
+      const code = await loader()
+      const relativePath = path.replace('../components/', '')
+      zip.file(`components/${relativePath}`, code)
+      readmeLines.push(`- ${relativePath}`)
+    }
+    zip.file('README.md', readmeLines.join('\n'))
+    const blob = await zip.generateAsync({ type: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'favorite-components.zip'
+    a.click()
+    URL.revokeObjectURL(url)
+  }, [favorites])
+
   useEffect(() => {
     const handler = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -932,6 +1425,7 @@ export default function CatalogApp() {
   const handleSelectType = useCallback((typeInfo) => {
     setSelectedType(typeInfo)
     setSearchQuery('')
+    setSearchMode('names')
     addRecent({ ...typeInfo, label: formatLabel(typeInfo.type) })
   }, [addRecent])
 
@@ -944,23 +1438,27 @@ export default function CatalogApp() {
     setSelectedType(null)
     setSearchQuery('')
     setSelectedCatalyst(null)
+    setSearchMode('names')
   }, [])
 
   const renderMain = () => {
-    if (library === 'catalyst') {
-      return <CatalystPanel component={selectedCatalyst} />
+    if (library === 'catalyst') return <CatalystPanel component={selectedCatalyst} />
+    if (searchQuery && searchMode === 'code') {
+      return <CodeSearchResults query={searchQuery} results={codeSearchResults} loading={codeSearchLoading} />
     }
-    if (searchQuery) {
-      return <SearchResults query={searchQuery} onSelectType={handleSelectType} />
-    }
-    if (selectedType) {
-      return <ComponentGrid selectedType={selectedType} />
-    }
+    if (searchQuery && searchMode === 'names') return <SearchResults query={searchQuery} />
+    if (selectedType) return <ComponentGrid selectedType={selectedType} />
     return <WelcomeScreen onSelectType={handleSelectType} />
   }
 
   return (
-    <CatalogContext.Provider value={{ favorites, toggleFavorite, darkPreference, setDarkPreference }}>
+    <CatalogContext.Provider value={{
+      favorites, toggleFavorite,
+      darkPreference, setDarkPreference,
+      notes, setNote,
+      collections, setCollections,
+      onSelectType: handleSelectType,
+    }}>
       <div className="flex h-screen bg-gray-50 overflow-hidden">
         <Sidebar
           library={library}
@@ -973,6 +1471,9 @@ export default function CatalogApp() {
           onSelectCatalyst={setSelectedCatalyst}
           searchRef={searchInputRef}
           recents={recents}
+          searchMode={searchMode}
+          onSearchModeChange={setSearchMode}
+          onExportZip={handleExportZip}
         />
         <main className="flex-1 overflow-auto flex flex-col bg-white">
           {renderMain()}
