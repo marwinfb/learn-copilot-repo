@@ -37,8 +37,8 @@ function getLang(frameworkId) {
 }
 
 const codeFoldGutter = foldGutter({
-  openText: '−',
-  closedText: '+',
+  openText: '▾',    // VS Code-style: down triangle = block is open (click to fold)
+  closedText: '▸',  // VS Code-style: right triangle = block is folded (click to expand)
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

@@ -25,3 +25,16 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
 }
 
+
+/* VS Code-style fold gutter triangles */
+.cm-foldGutter span {
+  color: #6b7280;
+  font-size: 11px;
+  opacity: 0.45;
+  transition: opacity 0.1s, color 0.1s;
+  cursor: pointer;
+}
+.cm-foldGutter span:hover {
+  opacity: 1;
+  color: #d1d5db;
+}
