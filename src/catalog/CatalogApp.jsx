@@ -394,6 +394,17 @@ function SimilarComponents({ component, section, group, type }) {
 
   if (!similar.length) return null
 
+  const handleChipClick = (s) => {
+    if (s.section === section && s.group === group && s.type === type) {
+      // Same type — scroll to that component card in the current view
+      const el = document.getElementById(`card-${CSS.escape(s.path)}`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    } else {
+      // Different type — navigate there
+      onSelectType({ section: s.section, group: s.group, type: s.type })
+    }
+  }
+
   return (
     <div className="px-4 py-3 bg-gray-50 border-t border-gray-100">
       <p className="text-xs font-medium text-gray-500 mb-2">You might also like</p>
@@ -401,7 +412,7 @@ function SimilarComponents({ component, section, group, type }) {
         {similar.map((s) => (
           <button
             key={s.path}
-            onClick={() => onSelectType({ section: s.section, group: s.group, type: s.type })}
+            onClick={() => handleChipClick(s)}
             className="px-3 py-1 text-xs bg-white border border-gray-200 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 text-gray-600 rounded-full transition-colors"
           >
             {s.label}
@@ -962,7 +973,7 @@ function ComponentCard({ component, section, group, type }) {
   const displayHeight = (scrollLock ? 400 : iframeHeight) * (zoom / 100)
 
   return (
-    <div ref={ref} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
+    <div ref={ref} id={`card-${CSS.escape(component.path)}`} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
       {/* Card header */}
       <div className="flex items-center gap-1.5 px-4 py-3 bg-white border-b border-gray-100 flex-wrap">
         <span className="text-sm font-semibold text-gray-900 mr-auto truncate">{component.label}</span>
