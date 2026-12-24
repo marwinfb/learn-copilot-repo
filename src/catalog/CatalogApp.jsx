@@ -602,7 +602,7 @@ function CodeSearchResults({ query, results, loading }) {
 }
 
 // ── Sidebar navigation ────────────────────────────────────────────────────────
-function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst, searchRef, recents, searchMode, onSearchModeChange, onExportZip }) {
+function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQuery, onSearchChange, selectedCatalyst, onSelectCatalyst, searchRef, recents, onRemoveRecent, onClearRecents, searchMode, onSearchModeChange, onExportZip }) {
   const { favorites, collections } = useContext(CatalogContext)
   const [expandedSections, setExpandedSections] = useState(() => new Set(['marketing']))
   const [expandedGroups, setExpandedGroups] = useState(() => new Set())
@@ -736,18 +736,37 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
               )}
               {recents.length > 0 && (
                 <div>
-                  <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-widest">🕒 Recent</div>
-                  {recents.slice(0, 8).map((r, i) => (
+                  <div className="flex items-center px-2 py-1">
+                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest flex-1">🕒 Recent</span>
                     <button
-                      key={i}
-                      onClick={() => onSelectType({ section: r.section, group: r.group, type: r.type })}
-                      className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                      onClick={onClearRecents}
+                      title="Clear all recents"
+                      className="text-xs text-slate-500 hover:text-slate-200 transition-colors"
                     >
-                      <svg className="w-3 h-3 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span className="truncate">{r.label}</span>
+                      Clear all
                     </button>
+                  </div>
+                  {recents.slice(0, 8).map((r, i) => (
+                    <div key={i} className="group flex items-center rounded-md hover:bg-slate-800 transition-colors">
+                      <button
+                        onClick={() => onSelectType({ section: r.section, group: r.group, type: r.type })}
+                        className="flex-1 text-left flex items-center gap-2 px-2 py-1 text-xs text-slate-400 group-hover:text-slate-200"
+                      >
+                        <svg className="w-3 h-3 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="truncate">{r.label}</span>
+                      </button>
+                      <button
+                        onClick={() => onRemoveRecent(r.section, r.group, r.type)}
+                        title="Remove from recents"
+                        className="opacity-0 group-hover:opacity-100 pr-2 text-slate-500 hover:text-slate-200 transition-opacity"
+                      >
+                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -1354,7 +1373,7 @@ export default function CatalogApp() {
   const searchInputRef = useRef(null)
 
   const { favorites, toggleFavorite } = useFavorites()
-  const { recents, addRecent } = useRecents()
+  const { recents, addRecent, removeRecent, clearRecents } = useRecents()
   const [darkPreference, setDarkPreference] = useDarkPreference()
   const { notes, setNote } = useNotes()
   const [collections, setCollections] = useCollections()
@@ -1475,6 +1494,8 @@ export default function CatalogApp() {
           onSelectCatalyst={setSelectedCatalyst}
           searchRef={searchInputRef}
           recents={recents}
+          onRemoveRecent={removeRecent}
+          onClearRecents={clearRecents}
           searchMode={searchMode}
           onSearchModeChange={setSearchMode}
           onExportZip={handleExportZip}

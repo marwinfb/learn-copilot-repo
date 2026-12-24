@@ -54,7 +54,13 @@ export function useRecents(limit = 15) {
     })
   }, [setRecents, limit])
 
-  return { recents, addRecent }
+  const removeRecent = useCallback((section, group, type) => {
+    setRecents((prev) => prev.filter((r) => !(r.section === section && r.group === group && r.type === type)))
+  }, [setRecents])
+
+  const clearRecents = useCallback(() => setRecents([]), [setRecents])
+
+  return { recents, addRecent, removeRecent, clearRecents }
 }
 
 // Global dark mode preference (initial state for new component cards)
