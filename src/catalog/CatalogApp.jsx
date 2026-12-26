@@ -1239,7 +1239,7 @@ function ComponentCard({ component, section, group, type }) {
         mode === 'preview' ? (
           <>
             <div
-              className={`flex justify-center py-4 ${bgColor === '#ffffff' ? (isDark ? 'dark-preview-checkerboard' : 'preview-checkerboard') : ''}`}
+              className={`flex justify-center py-4 px-6 ${bgColor === '#ffffff' ? (isDark ? 'dark-preview-checkerboard' : 'preview-checkerboard') : ''}`}
               style={bgColor !== '#ffffff' ? { backgroundColor: bgColor } : {}}
             >
               <div
@@ -1610,7 +1610,7 @@ function CatalystPanel({ component }) {
               </a>
             </div>
           </div>
-          <div className="flex justify-center py-4 bg-white">
+          <div className="flex justify-center py-4 px-6 bg-white">
             <div className="w-full overflow-hidden transition-[max-width] duration-300 ease-in-out" style={vp.width ? { maxWidth: vp.width } : {}}>
               <CatalystIframePreview componentId={iframeComponentId} label={component.label} isDark={isDark} />
             </div>
