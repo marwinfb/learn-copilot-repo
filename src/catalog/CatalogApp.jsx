@@ -206,7 +206,7 @@ function LivePreview({ code, isDark }) {
 }
 
 // ── Code viewer ───────────────────────────────────────────────────────────────
-function CodeViewer({ component, isEditing = false, onCodeChange }) {
+function CodeViewer({ component, isEditing = false, onCodeChange, maxHeight = '75vh' }) {
   const [framework, setFramework] = useState('react')
   const [code, setCode] = useState(null)
   const [v3Code, setV3Code] = useState(undefined)
@@ -369,7 +369,7 @@ function CodeViewer({ component, isEditing = false, onCodeChange }) {
           theme={oneDark}
           editable={isEditing && framework === 'react'}
           onChange={isEditing && framework === 'react' ? (val) => { setCode(val); onCodeChange?.(val) } : undefined}
-          maxHeight="75vh"
+          maxHeight={maxHeight}
           basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: isEditing }}
         />
       )}
@@ -1282,18 +1282,19 @@ function ComponentCard({ component, section, group, type }) {
             )}
           </>
         ) : mode === 'split' ? (
-          <div className="flex p-5 bg-slate-900 rounded-b-2xl gap-4">
-            <div className="flex-1 overflow-hidden rounded-lg">
+          <div className="flex p-5 bg-slate-900 rounded-b-2xl gap-4" style={{ maxHeight: '70vh' }}>
+            <div className="flex-1 overflow-y-auto rounded-lg">
               {isEditing && editedCode !== null
                 ? <LivePreview code={editedCode} isDark={isDark} />
                 : <IframePreview component={component} isDark={isDark} fixedHeight={400} />
               }
             </div>
-            <div className="flex-1">
+            <div className="flex-1 overflow-y-auto">
               <CodeViewer
                 component={component}
                 isEditing={isEditing}
                 onCodeChange={(val) => setEditedCode(val)}
+                maxHeight="100%"
               />
             </div>
           </div>
