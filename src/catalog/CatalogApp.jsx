@@ -1156,7 +1156,7 @@ function ComponentCard({ component, section, group, type }) {
               style={bgColor !== '#ffffff' ? { backgroundColor: bgColor } : {}}
             >
               <div
-                className="w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out"
+                className="w-full overflow-hidden transition-[max-width] duration-300 ease-in-out"
                 style={vp.width ? { maxWidth: vp.width } : {}}
               >
                 {/* Zoom + scroll-lock wrapper */}
@@ -1506,7 +1506,7 @@ function CatalystPanel({ component }) {
             </div>
           </div>
           <div className="flex justify-center py-4 bg-white">
-            <div className="w-full overflow-hidden rounded-lg shadow-sm transition-[max-width] duration-300 ease-in-out" style={vp.width ? { maxWidth: vp.width } : {}}>
+            <div className="w-full overflow-hidden transition-[max-width] duration-300 ease-in-out" style={vp.width ? { maxWidth: vp.width } : {}}>
               <CatalystIframePreview componentId={iframeComponentId} label={component.label} isDark={isDark} />
             </div>
           </div>
