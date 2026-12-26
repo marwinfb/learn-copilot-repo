@@ -157,8 +157,56 @@ function DiffViewer({ v4Code, v3Code }) {
   )
 }
 
+// ── Live-edit preview ─────────────────────────────────────────────────────────
+function buildLivePreviewSrcDoc(code, isDark) {
+  const clean = code
+    .replace(/^['"]use client['"]\s*\n?/m, '')
+    .replace(/^import\s[^\n]+\n?/gm, '')
+    .replace(/export\s+default\s+/, '')
+  const match = clean.match(/(?:^|\n)(?:function|const|class)\s+([A-Z][A-Za-z0-9]*)/)
+  const name = match?.[1] ?? 'Component'
+  return `<!DOCTYPE html>
+<html${isDark ? ' class="dark"' : ''}>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>body{margin:0;padding:1rem;${isDark ? 'background:#111827;color:#f9fafb' : ''}}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useCallback,useMemo,Fragment,createContext,useContext,useReducer,useId}=React
+${clean}
+try{ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(${name}))}
+catch(e){document.getElementById('root').innerHTML='<pre style="color:#f87171;padding:1rem;font-size:12px;white-space:pre-wrap">'+e.message+'</pre>'}
+</script>
+</body>
+</html>`
+}
+
+function LivePreview({ code, isDark }) {
+  const [srcDoc, setSrcDoc] = useState(() => buildLivePreviewSrcDoc(code, isDark))
+  useEffect(() => {
+    const t = setTimeout(() => setSrcDoc(buildLivePreviewSrcDoc(code, isDark)), 600)
+    return () => clearTimeout(t)
+  }, [code, isDark])
+  return (
+    <iframe
+      key={isDark ? 'dark' : 'light'}
+      srcDoc={srcDoc}
+      sandbox="allow-scripts"
+      title="Live preview"
+      style={{ width: '100%', height: '400px', border: 'none', display: 'block' }}
+    />
+  )
+}
+
 // ── Code viewer ───────────────────────────────────────────────────────────────
-function CodeViewer({ component }) {
+function CodeViewer({ component, isEditing = false, onCodeChange }) {
   const [framework, setFramework] = useState('react')
   const [code, setCode] = useState(null)
   const [v3Code, setV3Code] = useState(undefined)
@@ -248,6 +296,9 @@ function CodeViewer({ component }) {
               {f.label}
             </button>
           ))}
+          {isEditing && framework === 'react' && (
+            <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold bg-indigo-100 text-indigo-700 rounded-full">Editing</span>
+          )}
         </div>
         <div className="flex items-center gap-1 ml-auto shrink-0">
           {/* Classes button */}
@@ -316,9 +367,10 @@ function CodeViewer({ component }) {
           value={code}
           extensions={extensions}
           theme={oneDark}
-          editable={false}
+          editable={isEditing && framework === 'react'}
+          onChange={isEditing && framework === 'react' ? (val) => { setCode(val); onCodeChange?.(val) } : undefined}
           maxHeight="75vh"
-          basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }}
+          basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: isEditing }}
         />
       )}
     </div>
@@ -960,6 +1012,9 @@ function ComponentCard({ component, section, group, type }) {
   const [lineCount, setLineCount] = useState(null)
   const [classCount, setClassCount] = useState(null)
   const [colorPresets, setColorPresets] = useColorPresets()
+  // Live edit
+  const [isEditing, setIsEditing] = useState(false)
+  const [editedCode, setEditedCode] = useState(null)
   const ref = useRef(null)
   const collRef = useRef(null)
 
@@ -973,6 +1028,16 @@ function ComponentCard({ component, section, group, type }) {
     setIsDark(next)
     setDarkPreference(next)
   }
+
+  // Seed editedCode when editing starts
+  useEffect(() => {
+    if (!isEditing) return
+    if (editedCode !== null) return // already seeded
+    if (!component.rawLoader) return
+    component.rawLoader().then((raw) => {
+      setEditedCode(raw.replace(/^['"]use client['"]\s*\n?/, ''))
+    })
+  }, [isEditing, component.path])
 
   useEffect(() => {
     const el = ref.current
@@ -1132,6 +1197,28 @@ function ComponentCard({ component, section, group, type }) {
             Split
           </button>
         </div>
+
+        {/* Live edit toggle */}
+        <button
+          onClick={() => {
+            if (isEditing) {
+              setIsEditing(false)
+              setEditedCode(null)
+            } else {
+              setIsEditing(true)
+              setMode('split')
+            }
+          }}
+          title={isEditing ? 'Stop editing (reset changes)' : 'Edit code with live preview'}
+          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors border ${
+            isEditing
+              ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
+              : 'text-gray-500 border-gray-200 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50'
+          }`}
+        >
+          <Pencil className="w-3 h-3" strokeWidth={2} />
+          {isEditing ? 'Editing' : 'Edit'}
+        </button>
       </div>
 
       {/* Note panel */}
@@ -1197,15 +1284,32 @@ function ComponentCard({ component, section, group, type }) {
         ) : mode === 'split' ? (
           <div className="flex p-5 bg-slate-900 rounded-b-2xl gap-4">
             <div className="flex-1 overflow-hidden rounded-lg">
-              <IframePreview component={component} isDark={isDark} fixedHeight={400} />
+              {isEditing && editedCode !== null
+                ? <LivePreview code={editedCode} isDark={isDark} />
+                : <IframePreview component={component} isDark={isDark} fixedHeight={400} />
+              }
             </div>
             <div className="flex-1">
-              <CodeViewer component={component} />
+              <CodeViewer
+                component={component}
+                isEditing={isEditing}
+                onCodeChange={(val) => setEditedCode(val)}
+              />
             </div>
           </div>
         ) : (
           <div className="p-5 bg-slate-900 rounded-b-2xl">
-            <CodeViewer component={component} />
+            <CodeViewer
+              component={component}
+              isEditing={isEditing}
+              onCodeChange={(val) => setEditedCode(val)}
+            />
+            {isEditing && editedCode !== null && (
+              <div className="mt-4 rounded-lg overflow-hidden border border-indigo-500/30">
+                <div className="bg-indigo-900/40 px-3 py-1.5 text-xs text-indigo-300 font-medium">Live preview</div>
+                <LivePreview code={editedCode} isDark={isDark} />
+              </div>
+            )}
           </div>
         )
       ) : (
