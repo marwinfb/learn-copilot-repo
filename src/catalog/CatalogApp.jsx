@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef, createContext, useContext } from 'react'
 import { catalog, getCatalogStats, searchCatalog, formatLabel, getComponentByPath, rawModules } from './registry'
+import TutorialPanel from './TutorialPanel'
 import { catalystComponents, formatCatalystLabel } from './catalystRegistry'
 import { useFavorites, useRecents, useDarkPreference, useNotes, useCollections, useColorPresets } from './useLocalStorage'
 import CodeMirror from '@uiw/react-codemirror'
@@ -723,6 +724,7 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
             >
               <option value="tailwind-plus">Tailwind Plus Components</option>
               <option value="catalyst">Catalyst UI Kit</option>
+              <option value="tutorial">Tailwind v4 Tutorial</option>
             </select>
             <ChevronsUpDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" strokeWidth={2} />
           </div>
@@ -1731,7 +1733,7 @@ export default function CatalogApp() {
     const section = params.get('section')
     const group = params.get('group')
     const type = params.get('type')
-    if (lib === 'catalyst' || lib === 'tailwind-plus') setLibrary(lib)
+    if (lib === 'catalyst' || lib === 'tailwind-plus' || lib === 'tutorial') setLibrary(lib)
     if (section && group && type) handleSelectType({ section, group, type })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -1744,7 +1746,7 @@ export default function CatalogApp() {
       const section = params.get('section')
       const group = params.get('group')
       const type = params.get('type')
-      if (lib === 'catalyst' || lib === 'tailwind-plus') setLibrary(lib)
+      if (lib === 'catalyst' || lib === 'tailwind-plus' || lib === 'tutorial') setLibrary(lib)
       if (section && group && type) setSelectedType({ section, group, type })
       else setSelectedType(null)
     }
@@ -1933,6 +1935,7 @@ export default function CatalogApp() {
   }, [favorites, toggleFavorite, collections, setCollections, notes, setNote, showToast])
 
   const renderMain = () => {
+    if (library === 'tutorial') return <TutorialPanel />
     if (library === 'catalyst') return <CatalystPanel component={selectedCatalyst} />
     if (searchQuery && searchMode === 'code') {
       return <CodeSearchResults query={searchQuery} results={codeSearchResults} loading={codeSearchLoading} />

@@ -91,3 +91,8 @@ export function useCollections() {
 export function useColorPresets() {
   return useLocalStorage('catalog-color-presets-v1', ['#f1f5f9', '#1e293b', '#fef3c7', '#f0fdf4'])
 }
+
+// Tutorial lesson progress stored as array of "sectionId.lessonId" strings
+export function useTutorialProgress() {
+  return useLocalStorage('catalog-tutorial-progress-v1', [])
+}
