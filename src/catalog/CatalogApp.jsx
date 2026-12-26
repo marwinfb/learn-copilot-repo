@@ -1693,6 +1693,58 @@ export default function CatalogApp() {
     URL.revokeObjectURL(url)
   }, [favorites])
 
+  // Toast helper — must be declared before the keydown effect that uses it
+  const showToast = useCallback((msg) => {
+    setToastMsg(msg)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setToastMsg(null), 2000)
+  }, [])
+
+  const handleSearchChange = useCallback((query) => {
+    setSearchQuery(query)
+  }, [])
+
+  const handleSelectType = useCallback((typeInfo) => {
+    setSelectedType(typeInfo)
+    setSearchQuery('')
+    setSearchMode('names')
+    addRecent({ ...typeInfo, label: formatLabel(typeInfo.type) })
+    navHistoryRef.current = navHistoryRef.current.slice(0, navIndexRef.current + 1)
+    navHistoryRef.current.push(typeInfo)
+    navIndexRef.current = navHistoryRef.current.length - 1
+    setNavCanBack(navIndexRef.current > 0)
+    setNavCanForward(false)
+  }, [addRecent])
+
+  const handleLibraryChange = useCallback((lib) => {
+    setLibrary(lib)
+    setSelectedType(null)
+    setSearchQuery('')
+    setSelectedCatalyst(null)
+    setSearchMode('names')
+  }, [])
+
+  // Nav back/forward (Feature 2)
+  const handleNavBack = useCallback(() => {
+    if (navIndexRef.current <= 0) return
+    navIndexRef.current--
+    setSelectedType(navHistoryRef.current[navIndexRef.current])
+    setSearchQuery('')
+    setSearchMode('names')
+    setNavCanBack(navIndexRef.current > 0)
+    setNavCanForward(navIndexRef.current < navHistoryRef.current.length - 1)
+  }, [])
+
+  const handleNavForward = useCallback(() => {
+    if (navIndexRef.current >= navHistoryRef.current.length - 1) return
+    navIndexRef.current++
+    setSelectedType(navHistoryRef.current[navIndexRef.current])
+    setSearchQuery('')
+    setSearchMode('names')
+    setNavCanBack(navIndexRef.current > 0)
+    setNavCanForward(navIndexRef.current < navHistoryRef.current.length - 1)
+  }, [])
+
   useEffect(() => {
     const handler = (e) => {
       const tag = document.activeElement?.tagName
@@ -1730,60 +1782,7 @@ export default function CatalogApp() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [selectedType, showShortcuts, showToast])
-
-  const handleSelectType = useCallback((typeInfo) => {
-    setSelectedType(typeInfo)
-    setSearchQuery('')
-    setSearchMode('names')
-    addRecent({ ...typeInfo, label: formatLabel(typeInfo.type) })
-    // Push to nav history (Feature 2)
-    navHistoryRef.current = navHistoryRef.current.slice(0, navIndexRef.current + 1)
-    navHistoryRef.current.push(typeInfo)
-    navIndexRef.current = navHistoryRef.current.length - 1
-    setNavCanBack(navIndexRef.current > 0)
-    setNavCanForward(false)
-  }, [addRecent])
-
-  const handleSearchChange = useCallback((query) => {
-    setSearchQuery(query)
-  }, [])
-
-  const handleLibraryChange = useCallback((lib) => {
-    setLibrary(lib)
-    setSelectedType(null)
-    setSearchQuery('')
-    setSelectedCatalyst(null)
-    setSearchMode('names')
-  }, [])
-
-  // Nav back/forward (Feature 2)
-  const handleNavBack = useCallback(() => {
-    if (navIndexRef.current <= 0) return
-    navIndexRef.current--
-    setSelectedType(navHistoryRef.current[navIndexRef.current])
-    setSearchQuery('')
-    setSearchMode('names')
-    setNavCanBack(navIndexRef.current > 0)
-    setNavCanForward(navIndexRef.current < navHistoryRef.current.length - 1)
-  }, [])
-
-  const handleNavForward = useCallback(() => {
-    if (navIndexRef.current >= navHistoryRef.current.length - 1) return
-    navIndexRef.current++
-    setSelectedType(navHistoryRef.current[navIndexRef.current])
-    setSearchQuery('')
-    setSearchMode('names')
-    setNavCanBack(navIndexRef.current > 0)
-    setNavCanForward(navIndexRef.current < navHistoryRef.current.length - 1)
-  }, [])
-
-  // Toast (Feature 5)
-  const showToast = useCallback((msg) => {
-    setToastMsg(msg)
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = setTimeout(() => setToastMsg(null), 2000)
-  }, [])
+  }, [selectedType, showShortcuts, showToast, handleSearchChange])
 
   // Settings export/import (Feature 7)
   const handleExportSettings = useCallback(() => {
