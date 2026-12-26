@@ -54,10 +54,45 @@ export function useRecents(limit = 15) {
     })
   }, [setRecents, limit])
 
-  return { recents, addRecent }
+  const removeRecent = useCallback((section, group, type) => {
+    setRecents((prev) => prev.filter((r) => !(r.section === section && r.group === group && r.type === type)))
+  }, [setRecents])
+
+  const clearRecents = useCallback(() => setRecents([]), [setRecents])
+
+  return { recents, addRecent, removeRecent, clearRecents }
 }
 
 // Global dark mode preference (initial state for new component cards)
 export function useDarkPreference() {
   return useLocalStorage('catalog-dark-pref-v1', false)
+}
+
+// Per-component notes stored as { [path]: string }
+export function useNotes() {
+  const [notes, setNotes] = useLocalStorage('catalog-notes-v1', {})
+  const setNote = useCallback((path, text) => {
+    setNotes((prev) => {
+      const next = { ...prev }
+      if (text) next[path] = text
+      else delete next[path]
+      return next
+    })
+  }, [setNotes])
+  return { notes, setNote }
+}
+
+// Custom collections stored as [{ id, name, componentPaths[] }]
+export function useCollections() {
+  return useLocalStorage('catalog-collections-v1', [])
+}
+
+// Color presets for component preview backgrounds
+export function useColorPresets() {
+  return useLocalStorage('catalog-color-presets-v1', ['#f1f5f9', '#1e293b', '#fef3c7', '#f0fdf4'])
+}
+
+// Tutorial lesson progress stored as array of "sectionId.lessonId" strings
+export function useTutorialProgress() {
+  return useLocalStorage('catalog-tutorial-progress-v1', [])
 }
