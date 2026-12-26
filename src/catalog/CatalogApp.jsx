@@ -1040,14 +1040,19 @@ function ComponentCard({ component, section, group, type }) {
 
             {/* Color presets (Feature 10) */}
             {colorPresets.map((preset, i) => (
-              <button
-                key={i}
-                title={preset}
-                onClick={() => setBgColor(preset)}
-                onContextMenu={(e) => { e.preventDefault(); setColorPresets((p) => p.filter((_, j) => j !== i)) }}
-                className="w-3 h-3 rounded-full border border-gray-300 hover:scale-125 transition-transform shrink-0"
-                style={{ backgroundColor: preset }}
-              />
+              <div key={i} className="relative group/swatch shrink-0">
+                <button
+                  title={`Apply ${preset}`}
+                  onClick={() => setBgColor(preset)}
+                  className="w-4 h-4 rounded-full border border-gray-300 hover:scale-110 transition-transform block"
+                  style={{ backgroundColor: preset }}
+                />
+                <button
+                  title="Remove preset"
+                  onClick={() => setColorPresets((p) => p.filter((_, j) => j !== i))}
+                  className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-red-500 text-white text-[8px] leading-none items-center justify-center hidden group-hover/swatch:flex"
+                >×</button>
+              </div>
             ))}
             {colorPresets.length < 8 && (
               <button
