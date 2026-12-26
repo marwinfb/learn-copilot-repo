@@ -85,7 +85,7 @@ const SECTION_LABELS = {
 function Spinner() {
   return (
     <div className="flex items-center justify-center h-48">
-      <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--color-border-strong)', borderTopColor: 'var(--color-accent)' }} />
     </div>
   )
 }
@@ -282,23 +282,22 @@ function CodeViewer({ component, isEditing = false, onCodeChange, maxHeight = '7
   return (
     <div className="rounded-lg overflow-hidden text-sm">
       {/* Framework tabs + actions */}
-      <div className="border-b border-gray-200 bg-gray-50 px-4 flex items-center gap-0">
+      <div className="px-4 flex items-center gap-0" style={{ background: 'var(--color-card)', borderBottom: '1px solid var(--color-border)' }}>
         <div className="flex items-center gap-0 flex-wrap -mb-px">
           {FRAMEWORKS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFramework(f.id)}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                framework === f.id
-                  ? 'text-sky-600 border-sky-500'
-                  : 'text-gray-500 hover:text-gray-700 border-transparent hover:border-gray-300'
-              }`}
+              className="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors"
+              style={framework === f.id
+                ? { color: 'var(--color-accent)', borderColor: 'var(--color-accent)' }
+                : { color: 'var(--color-foreground-muted)', borderColor: 'transparent' }}
             >
               {f.label}
             </button>
           ))}
           {isEditing && framework === 'react' && (
-            <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold bg-indigo-100 text-indigo-700 rounded-full">Editing</span>
+            <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold rounded-full" style={{ background: 'rgba(94,234,212,0.15)', color: 'var(--color-accent)' }}>Editing</span>
           )}
         </div>
         <div className="flex items-center gap-1 ml-auto shrink-0">
@@ -307,7 +306,8 @@ function CodeViewer({ component, isEditing = false, onCodeChange, maxHeight = '7
             <button
               onClick={() => setShowClasses((v) => !v)}
               title="Extract Tailwind classes"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors"
+              style={{ color: 'var(--color-foreground-muted)' }}
             >
               <Tag className="w-3.5 h-3.5" strokeWidth={2} />
               Classes
@@ -344,7 +344,8 @@ function CodeViewer({ component, isEditing = false, onCodeChange, maxHeight = '7
           {framework !== 'v3diff' && (
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors"
+              style={{ color: 'var(--color-foreground-muted)' }}
             >
               {copied ? (
                 <><Check className="w-3.5 h-3.5" strokeWidth={2} />Copied!</>
@@ -470,14 +471,15 @@ function SimilarComponents({ component, section, group, type }) {
   }
 
   return (
-    <div className="px-4 py-3 bg-gray-50 border-t border-gray-100">
-      <p className="text-xs font-medium text-gray-500 mb-2">You might also like</p>
+    <div className="px-4 py-3 border-t" style={{ background: 'var(--color-raised)', borderColor: 'var(--color-border)' }}>
+      <p className="text-xs font-medium mb-2" style={{ color: 'var(--color-foreground-muted)' }}>You might also like</p>
       <div className="flex flex-wrap gap-1.5">
         {similar.map((s) => (
           <button
             key={s.path}
             onClick={() => handleChipClick(s)}
-            className="px-3 py-1 text-xs bg-white border border-gray-200 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 text-gray-600 rounded-full transition-colors"
+            className="px-3 py-1 text-xs rounded-full transition-colors"
+            style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)', color: 'var(--color-foreground-muted)' }}
           >
             {s.label}
           </button>
@@ -514,39 +516,43 @@ function CollectionDropdown({ component, onClose }) {
   }
 
   return (
-    <div className="absolute right-0 top-full mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
+    <div className="absolute right-0 top-full mt-1 w-52 rounded-lg shadow-lg z-50 py-1" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }}>
       {collections.length === 0 && !showNew && (
-        <p className="px-3 py-2 text-xs text-gray-400">No collections yet</p>
+        <p className="px-3 py-2 text-xs" style={{ color: 'var(--color-foreground-subtle)' }}>No collections yet</p>
       )}
       {collections.map((col) => (
         <button
           key={col.id}
           onClick={() => toggle(col.id)}
-          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 transition-colors"
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors"
+          style={{ color: 'var(--color-foreground-body)' }}
         >
-          <span className={`w-3.5 h-3.5 border rounded flex items-center justify-center shrink-0 ${isIn(col) ? 'bg-sky-500 border-sky-500' : 'border-gray-300'}`}>
-            {isIn(col) && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />}
+          <span className="w-3.5 h-3.5 border rounded flex items-center justify-center shrink-0"
+            style={isIn(col) ? { background: 'var(--color-accent)', borderColor: 'var(--color-accent)' } : { borderColor: 'var(--color-border-control)' }}>
+            {isIn(col) && <Check className="w-2.5 h-2.5" style={{ color: 'var(--color-accent-fg)' }} strokeWidth={3} />}
           </span>
           <span className="truncate flex-1 text-left">{col.name}</span>
-          <span className="text-gray-400 shrink-0">{col.componentPaths.length}</span>
+          <span className="shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{col.componentPaths.length}</span>
         </button>
       ))}
       {showNew ? (
-        <div className="px-2 py-1.5 flex gap-1 border-t border-gray-100 mt-1">
+        <div className="px-2 py-1.5 flex gap-1 border-t mt-1" style={{ borderColor: 'var(--color-border)' }}>
           <input
             autoFocus
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') setShowNew(false) }}
             placeholder="Collection name"
-            className="flex-1 text-xs px-2 py-1 border border-gray-200 rounded focus:outline-none focus:border-sky-400"
+            className="flex-1 text-xs px-2 py-1 rounded focus:outline-none"
+            style={{ background: 'var(--color-raised)', border: '1px solid var(--color-border-control)', color: 'var(--color-foreground)' }}
           />
-          <button onClick={create} className="text-xs px-2 py-1 bg-sky-500 text-white rounded hover:bg-sky-600 transition-colors">+</button>
+          <button onClick={create} className="text-xs px-2 py-1 rounded transition-colors" style={{ background: 'var(--color-accent)', color: 'var(--color-accent-fg)' }}>+</button>
         </div>
       ) : (
         <button
           onClick={() => setShowNew(true)}
-          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-sky-600 hover:bg-sky-50 transition-colors border-t border-gray-100 mt-1"
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors border-t mt-1"
+          style={{ color: 'var(--color-accent)', borderColor: 'var(--color-border)' }}
         >
           <Plus className="w-3.5 h-3.5" strokeWidth={2} />
           New collection...
@@ -576,27 +582,28 @@ function CollectionsSection() {
   if (!collections.length) return null
 
   return (
-    <div className="border-b border-slate-800 py-2 px-2">
-      <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-widest">📁 Collections</div>
+    <div className="py-2 px-2" style={{ borderBottom: '1px solid var(--color-border)' }}>
+      <div className="px-2 py-1 text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--color-foreground-subtle)' }}>📁 Collections</div>
       {collections.map((col) => {
         const isOpen = expanded.has(col.id)
         return (
           <div key={col.id} className="group/col">
-            <div className="flex items-center rounded-md hover:bg-slate-800 transition-colors">
+            <div className="flex items-center rounded-md transition-colors">
               <button
                 onClick={() => toggle(col.id)}
                 className="flex items-center gap-2 px-2 py-1 flex-1 min-w-0 text-left"
               >
-                <span className={`text-slate-500 transition-transform ${isOpen ? 'rotate-90' : ''}`}>
+                <span className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} style={{ color: 'var(--color-foreground-subtle)' }}>
                   <ChevronRight className="w-2.5 h-2.5" />
                 </span>
-                <span className="text-xs text-slate-300 flex-1 truncate">{col.name}</span>
-                <span className="text-xs text-slate-500 font-mono shrink-0">{col.componentPaths.length}</span>
+                <span className="text-xs flex-1 truncate" style={{ color: 'var(--color-foreground-muted)' }}>{col.name}</span>
+                <span className="text-xs font-mono shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{col.componentPaths.length}</span>
               </button>
               <button
                 onClick={() => deleteCollection(col.id)}
                 title="Delete collection"
-                className="opacity-0 group-hover/col:opacity-100 pr-2 text-slate-500 hover:text-red-400 transition-all shrink-0"
+                className="opacity-0 group-hover/col:opacity-100 pr-2 transition-all shrink-0"
+                style={{ color: 'var(--color-foreground-subtle)' }}
               >
                 <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
@@ -608,13 +615,15 @@ function CollectionsSection() {
                 <div key={path} className="ml-6 flex items-center gap-1 group pr-1">
                   <button
                     onClick={() => onSelectType({ section: info.section, group: info.group, type: info.type })}
-                    className="flex-1 text-left px-2 py-0.5 text-xs text-slate-400 hover:text-slate-200 truncate transition-colors"
+                    className="flex-1 text-left px-2 py-0.5 text-xs truncate transition-colors"
+                    style={{ color: 'var(--color-foreground-muted)' }}
                   >
                     {info.component.label}
                   </button>
                   <button
                     onClick={() => remove(col.id, path)}
-                    className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center text-slate-500 hover:text-red-400 transition-all shrink-0"
+                    className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center transition-all shrink-0"
+                    style={{ color: 'var(--color-foreground-subtle)' }}
                     title="Remove from collection"
                   >
                     ×
@@ -636,8 +645,8 @@ function CodeSearchResults({ query, results, loading }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 p-12">
-        <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm text-gray-500">Searching code…</p>
+        <div className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin mb-4" style={{ borderColor: 'var(--color-border-strong)', borderTopColor: 'var(--color-accent)' }} />
+        <p className="text-sm" style={{ color: 'var(--color-foreground-muted)' }}>Searching code…</p>
       </div>
     )
   }
@@ -646,8 +655,8 @@ function CodeSearchResults({ query, results, loading }) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
         <div className="text-5xl mb-4">🔍</div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No code matches for "{query}"</h3>
-        <p className="text-sm text-gray-500">Try a different search term</p>
+        <h3 className="text-lg font-semibold mb-2" style={{ color: 'var(--color-foreground)' }}>No code matches for "{query}"</h3>
+        <p className="text-sm" style={{ color: 'var(--color-foreground-muted)' }}>Try a different search term</p>
       </div>
     )
   }
@@ -655,22 +664,23 @@ function CodeSearchResults({ query, results, loading }) {
   return (
     <div className="p-6">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Code matches for <span className="text-sky-600">"{query}"</span>
+        <h2 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
+          Code matches for <span style={{ color: 'var(--color-accent)' }}>"{query}"</span>
         </h2>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="bg-sky-50 text-sky-700 text-xs font-medium px-2 py-0.5 rounded-full">{results.length} component{results.length !== 1 ? 's' : ''}</span>
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(94,234,212,0.1)', color: 'var(--color-accent)' }}>{results.length} component{results.length !== 1 ? 's' : ''}</span>
         </div>
       </div>
       <div className="space-y-4">
         {results.slice(0, 60).map(({ section, group, type, component, matches }) => (
-          <div key={component.path} className="border border-gray-200 rounded-lg overflow-hidden">
+          <div key={component.path} className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--color-border-strong)' }}>
             <button
               onClick={() => onSelectType({ section, group, type })}
-              className="w-full flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-100 hover:bg-sky-50 text-left transition-colors"
+              className="w-full flex items-center gap-2 px-4 py-2.5 border-b text-left transition-colors"
+              style={{ background: 'var(--color-raised)', borderColor: 'var(--color-border)' }}
             >
-              <span className="text-sm font-medium text-gray-800">{component.label}</span>
-              <span className="text-xs text-gray-400 ml-auto shrink-0">{formatLabel(type)}</span>
+              <span className="text-sm font-medium" style={{ color: 'var(--color-foreground)' }}>{component.label}</span>
+              <span className="text-xs ml-auto shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{formatLabel(type)}</span>
             </button>
             <div className="p-3 bg-slate-900">
               {matches.map(({ line, lineNum }) => (
@@ -710,36 +720,37 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
   }, [selectedType?.section, selectedType?.group])
 
   return (
-    <aside className="flex flex-col w-72 min-w-72 bg-slate-900 h-screen overflow-y-auto sticky top-0 border-r border-slate-800">
+    <aside className="flex flex-col w-72 min-w-72 h-screen overflow-y-auto sticky top-0" style={{ background: 'var(--color-panel)', borderRight: '1px solid var(--color-border)' }}>
       {/* Header */}
-      <div className="px-4 pt-5 pb-4 border-b border-slate-800">
+      <div className="px-4 pt-5 pb-4" style={{ borderBottom: '1px solid var(--color-border)' }}>
         {/* Library switcher */}
         <div className="mb-4">
-          <label className="block text-xs font-medium text-slate-500 mb-1.5 uppercase tracking-wide">Library</label>
+          <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: 'var(--color-foreground-subtle)' }}>Library</label>
           <div className="relative">
             <select
               value={library}
               onChange={(e) => onLibraryChange(e.target.value)}
-              className="w-full appearance-none bg-slate-800 text-slate-200 text-sm font-medium border border-slate-700 rounded-md pl-3 pr-8 py-1.5 focus:outline-none focus:border-sky-500 cursor-pointer"
+              className="w-full appearance-none text-sm font-medium rounded-md pl-3 pr-8 py-1.5 focus:outline-none cursor-pointer"
+              style={{ background: 'var(--color-raised)', color: 'var(--color-foreground)', border: '1px solid var(--color-border-control)' }}
             >
               <option value="tailwind-plus">Tailwind Plus Components</option>
               <option value="catalyst">Catalyst UI Kit</option>
               <option value="tutorial">Tailwind v4 Tutorial</option>
             </select>
-            <ChevronsUpDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" strokeWidth={2} />
+            <ChevronsUpDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: 'var(--color-foreground-subtle)' }} strokeWidth={2} />
           </div>
         </div>
 
         {library === 'tailwind-plus' && (
           <>
             <div className="flex items-center gap-2 mb-3">
-              <p className="text-xs text-slate-400">{stats.total} components</p>
+              <p className="text-xs" style={{ color: 'var(--color-foreground-muted)' }}>{stats.total} components</p>
             </div>
 
             {/* Search + mode toggle */}
             <div className="space-y-1.5">
               <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" strokeWidth={2} />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--color-foreground-subtle)' }} strokeWidth={2} />
                 <input
                   ref={searchRef}
                   data-search-input
@@ -747,28 +758,32 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={searchMode === 'code' ? 'Search code…' : 'Search  ⌘K'}
-                  className="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-800/80 text-slate-200 placeholder-slate-500 rounded-lg border border-slate-700 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+                  className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg focus:outline-none"
+                  style={{ background: 'var(--color-raised)', color: 'var(--color-foreground)', border: '1px solid var(--color-border-control)', '--placeholder-color': 'var(--color-foreground-subtle)' }}
                 />
                 {searchQuery && (
                   <button
                     onClick={() => onSearchChange('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors"
+                    style={{ color: 'var(--color-foreground-subtle)' }}
                   >
                     <X className="w-3.5 h-3.5" strokeWidth={2} />
                   </button>
                 )}
               </div>
               {/* Search mode toggle */}
-              <div className="flex items-center gap-0.5 bg-slate-800 rounded-md p-0.5">
+              <div className="flex items-center gap-0.5 rounded-md p-0.5" style={{ background: 'var(--color-raised)' }}>
                 <button
                   onClick={() => onSearchModeChange('names')}
-                  className={`flex-1 py-0.5 text-[10px] font-medium rounded transition-colors ${searchMode === 'names' ? 'bg-slate-700 text-slate-200' : 'text-slate-500 hover:text-slate-400'}`}
+                  className="flex-1 py-0.5 text-[10px] font-medium rounded transition-colors"
+                  style={searchMode === 'names' ? { background: 'var(--color-card)', color: 'var(--color-foreground)' } : { color: 'var(--color-foreground-subtle)' }}
                 >
                   Search names
                 </button>
                 <button
                   onClick={() => onSearchModeChange('code')}
-                  className={`flex-1 py-0.5 text-[10px] font-medium rounded transition-colors ${searchMode === 'code' ? 'bg-slate-700 text-slate-200' : 'text-slate-500 hover:text-slate-400'}`}
+                  className="flex-1 py-0.5 text-[10px] font-medium rounded transition-colors"
+                  style={searchMode === 'code' ? { background: 'var(--color-card)', color: 'var(--color-foreground)' } : { color: 'var(--color-foreground-subtle)' }}
                 >
                   Search code
                 </button>
@@ -782,10 +797,10 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
       {library === 'tailwind-plus' && (
         <>
           {(favorites.size > 0 || recents.length > 0) && (
-            <div className="border-b border-slate-800 py-2 px-2">
+            <div className="py-2 px-2" style={{ borderBottom: '1px solid var(--color-border)' }}>
               {favorites.size > 0 && (
                 <div className="mb-1">
-                  <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-widest">★ Favorites</div>
+                  <div className="px-2 py-1 text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--color-foreground-subtle)' }}>★ Favorites</div>
                   {[...favorites].map((path) => {
                     const info = getComponentByPath(path)
                     if (!info) return null
@@ -793,18 +808,20 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                       <button
                         key={path}
                         onClick={() => onSelectType({ section: info.section, group: info.group, type: info.type })}
-                        className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
+                        className="w-full text-left flex items-center gap-2 px-2 py-1 rounded-md text-xs transition-colors"
+                        style={{ color: 'var(--color-foreground-muted)' }}
                       >
-                        <Star className="w-3 h-3 text-yellow-500 shrink-0 fill-current" />
+                        <Star className="w-3 h-3 shrink-0 fill-current" style={{ color: '#eab308' }} />
                         <span className="truncate flex-1">{info.component.label}</span>
-                        <span className="text-slate-500 text-[10px] shrink-0">{formatLabel(info.type)}</span>
+                        <span className="text-[10px] shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{formatLabel(info.type)}</span>
                       </button>
                     )
                   })}
                   {/* Export ZIP button */}
                   <button
                     onClick={onExportZip}
-                    className="w-full flex items-center gap-1.5 px-2 py-1 mt-0.5 text-xs text-slate-500 hover:text-slate-200 hover:bg-slate-800 rounded-md transition-colors"
+                    className="w-full flex items-center gap-1.5 px-2 py-1 mt-0.5 text-xs rounded-md transition-colors"
+                    style={{ color: 'var(--color-foreground-subtle)' }}
                   >
                     <Download className="w-3 h-3" strokeWidth={2} />
                     Export ZIP ({favorites.size})
@@ -814,28 +831,31 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
               {recents.length > 0 && (
                 <div>
                   <div className="flex items-center px-2 py-1">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest flex-1">🕒 Recent</span>
+                    <span className="text-xs font-semibold uppercase tracking-widest flex-1" style={{ color: 'var(--color-foreground-subtle)' }}>🕒 Recent</span>
                     <button
                       onClick={onClearRecents}
                       title="Clear all recents"
-                      className="text-xs text-slate-500 hover:text-slate-200 transition-colors"
+                      className="text-xs transition-colors"
+                      style={{ color: 'var(--color-foreground-subtle)' }}
                     >
                       Clear all
                     </button>
                   </div>
                   {recents.slice(0, 8).map((r, i) => (
-                    <div key={i} className="group flex items-center rounded-md hover:bg-slate-800 transition-colors">
+                    <div key={i} className="group flex items-center rounded-md transition-colors">
                       <button
                         onClick={() => onSelectType({ section: r.section, group: r.group, type: r.type })}
-                        className="flex-1 text-left flex items-center gap-2 px-2 py-1 text-xs text-slate-400 group-hover:text-slate-200"
+                        className="flex-1 text-left flex items-center gap-2 px-2 py-1 text-xs"
+                        style={{ color: 'var(--color-foreground-muted)' }}
                       >
-                        <Clock3 className="w-3 h-3 text-slate-500 shrink-0" strokeWidth={2} />
+                        <Clock3 className="w-3 h-3 shrink-0" style={{ color: 'var(--color-foreground-subtle)' }} strokeWidth={2} />
                         <span className="truncate">{r.label}</span>
                       </button>
                       <button
                         onClick={() => onRemoveRecent(r.section, r.group, r.type)}
                         title="Remove from recents"
-                        className="opacity-0 group-hover:opacity-100 pr-2 text-slate-500 hover:text-slate-200 transition-opacity"
+                        className="opacity-0 group-hover:opacity-100 pr-2 transition-opacity"
+                        style={{ color: 'var(--color-foreground-subtle)' }}
                       >
                         <X className="w-3 h-3" strokeWidth={2} />
                       </button>
@@ -860,13 +880,13 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
               <div key={section}>
                 <button
                   onClick={() => toggleSection(section)}
-                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-slate-800 transition-colors group"
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors group"
                 >
-                  <span className={`text-slate-400 group-hover:text-slate-300 transition-all ${isExpanded ? 'rotate-90' : ''}`}>
+                  <span className={`transition-all ${isExpanded ? 'rotate-90' : ''}`} style={{ color: 'var(--color-foreground-subtle)' }}>
                     <ChevronRight className="w-3 h-3" />
                   </span>
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest flex-1">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
-                  <span className="text-xs text-slate-500 font-mono">{stats.bySection[section]}</span>
+                  <span className="text-xs font-semibold uppercase tracking-widest flex-1" style={{ color: 'var(--color-foreground-muted)' }}>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+                  <span className="text-xs font-mono" style={{ color: 'var(--color-foreground-subtle)' }}>{stats.bySection[section]}</span>
                 </button>
 
                 {isExpanded && Object.entries(groups).map(([group, types]) => {
@@ -878,13 +898,13 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                     <div key={group} className="ml-4">
                       <button
                         onClick={() => toggleGroup(groupKey)}
-                        className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-left hover:bg-slate-800 transition-colors group"
+                        className="w-full flex items-center gap-2 px-2 py-1 rounded-md text-left transition-colors group"
                       >
-                        <span className={`text-slate-600 group-hover:text-slate-500 transition-all ${isGroupExpanded ? 'rotate-90' : ''}`}>
+                        <span className={`transition-all ${isGroupExpanded ? 'rotate-90' : ''}`} style={{ color: 'var(--color-foreground-subtle)' }}>
                           <ChevronRight className="w-3 h-3" />
                         </span>
-                        <span className="text-xs font-medium text-slate-400 flex-1">{formatLabel(group)}</span>
-                        <span className="text-xs text-slate-500 font-mono">{groupCount}</span>
+                        <span className="text-xs font-medium flex-1" style={{ color: 'var(--color-foreground-muted)' }}>{formatLabel(group)}</span>
+                        <span className="text-xs font-mono" style={{ color: 'var(--color-foreground-subtle)' }}>{groupCount}</span>
                       </button>
 
                       {isGroupExpanded && Object.entries(types).map(([type, components]) => {
@@ -897,14 +917,13 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
                           <button
                             key={type}
                             onClick={() => onSelectType({ section, group, type })}
-                            className={`w-full flex items-center justify-between gap-2 py-1 ml-3 text-left transition-colors ${
-                              isSelected
-                                ? 'text-white font-medium border-l-2 border-sky-500 pl-3 pr-3'
-                                : 'text-slate-300 hover:text-white pl-3 pr-3 border-l-2 border-transparent'
-                            }`}
+                            className="w-full flex items-center justify-between gap-2 py-1 ml-3 text-left transition-colors border-l-2 pl-3 pr-3"
+                            style={isSelected
+                              ? { color: 'var(--color-accent)', fontWeight: '500', borderColor: 'var(--color-accent)' }
+                              : { color: 'var(--color-foreground-muted)', borderColor: 'transparent' }}
                           >
                             <span className="text-xs truncate">{formatLabel(type)}</span>
-                            <span className="text-xs font-mono text-slate-500 shrink-0">
+                            <span className="text-xs font-mono shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>
                               {components.length}
                             </span>
                           </button>
@@ -922,16 +941,15 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
       {/* Catalyst component list */}
       {library === 'catalyst' && (
         <nav className="flex-1 px-2 py-3 overflow-y-auto">
-          <p className="px-2 pb-2 text-xs text-slate-500">{catalystComponents.length} components</p>
+          <p className="px-2 pb-2 text-xs" style={{ color: 'var(--color-foreground-subtle)' }}>{catalystComponents.length} components</p>
           {catalystComponents.map((c) => (
             <button
               key={c.name}
               onClick={() => onSelectCatalyst(c)}
-              className={`w-full text-left flex items-center gap-2 py-1.5 transition-colors text-xs mb-0.5 ${
-                selectedCatalyst?.name === c.name
-                  ? 'text-white font-medium border-l-2 border-sky-500 pl-3 pr-3'
-                  : 'text-slate-300 hover:text-white pl-3 pr-3 border-l-2 border-transparent'
-              }`}
+              className="w-full text-left flex items-center gap-2 py-1.5 transition-colors text-xs mb-0.5 border-l-2 pl-3 pr-3"
+              style={selectedCatalyst?.name === c.name
+                ? { color: 'var(--color-accent)', fontWeight: '500', borderColor: 'var(--color-accent)' }
+                : { color: 'var(--color-foreground-muted)', borderColor: 'transparent' }}
             >
               <Code2 className="w-3 h-3 shrink-0 opacity-50" strokeWidth={2} />
               {c.label}
@@ -941,18 +959,20 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
       )}
       {/* Settings backup — Tailwind Plus only (Feature 7) */}
       {library === 'tailwind-plus' && (
-        <div className="border-t border-slate-800 p-3 flex gap-2 shrink-0">
+        <div className="p-3 flex gap-2 shrink-0" style={{ borderTop: '1px solid var(--color-border)' }}>
           <button
             onClick={onExportSettings}
             title="Export settings to JSON"
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-md transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded-md transition-colors"
+            style={{ color: 'var(--color-foreground-muted)' }}
           >
             <Download className="w-3 h-3" strokeWidth={2} />
             Export
           </button>
           <label
             title="Import settings from JSON"
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
+            style={{ color: 'var(--color-foreground-muted)' }}
           >
             <Upload className="w-3 h-3" strokeWidth={2} />
             Import
@@ -966,34 +986,29 @@ function Sidebar({ library, onLibraryChange, selectedType, onSelectType, searchQ
 function WelcomeScreen({ onSelectType }) {
   const stats = getCatalogStats()
 
-  const sectionColors = {
-    'application-ui': 'text-sky-600',
-    ecommerce: 'text-emerald-600',
-    marketing: 'text-violet-600',
-  }
-
   return (
     <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
-      <div className="w-16 h-16 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex items-center justify-center mb-6">
-        <LayoutGrid className="w-8 h-8 text-sky-500" strokeWidth={1.5} />
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6" style={{ background: 'rgba(94,234,212,0.1)', border: '1px solid rgba(94,234,212,0.2)' }}>
+        <LayoutGrid className="w-8 h-8" style={{ color: 'var(--color-accent)' }} strokeWidth={1.5} />
       </div>
-      <h2 className="text-2xl font-bold text-gray-900 mb-2">Tailwind Plus Components</h2>
-      <p className="text-gray-500 mb-8 max-w-md">
-        Browse <strong className="text-gray-700">{stats.total} professionally designed</strong> React components.
+      <h2 className="text-2xl font-bold mb-2" style={{ color: 'var(--color-foreground)' }}>Tailwind Plus Components</h2>
+      <p className="mb-8 max-w-md" style={{ color: 'var(--color-foreground-muted)' }}>
+        Browse <strong style={{ color: 'var(--color-foreground-body)' }}>{stats.total} professionally designed</strong> React components.
         Select a category from the sidebar to get started.
       </p>
       <div className="grid grid-cols-3 gap-4 w-full max-w-lg">
         {Object.entries(stats.bySection).map(([section, count]) => (
           <div
             key={section}
-            className="bg-white rounded-2xl shadow-sm p-6 flex flex-col items-center"
+            className="rounded-2xl p-6 flex flex-col items-center"
+            style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }}
           >
-            <span className={`text-3xl font-bold ${sectionColors[section] ?? 'text-gray-900'}`}>{count}</span>
-            <span className="text-xs font-medium text-gray-500 mt-1 text-center">{SECTION_LABELS[section] ?? formatLabel(section)}</span>
+            <span className="text-3xl font-bold" style={{ color: 'var(--color-accent)' }}>{count}</span>
+            <span className="text-xs font-medium mt-1 text-center" style={{ color: 'var(--color-foreground-muted)' }}>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
           </div>
         ))}
       </div>
-      <p className="mt-8 text-sm text-gray-400">💡 Use the sidebar search to find components by name or category</p>
+      <p className="mt-8 text-sm" style={{ color: 'var(--color-foreground-subtle)' }}>💡 Use the sidebar search to find components by name or category</p>
     </div>
   )
 }
@@ -1072,22 +1087,23 @@ function ComponentCard({ component, section, group, type }) {
   const displayHeight = (scrollLock ? 400 : iframeHeight) * (zoom / 100)
 
   return (
-    <div ref={ref} id={`card-${CSS.escape(component.path)}`} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
+    <div ref={ref} id={`card-${CSS.escape(component.path)}`} className="rounded-2xl transition-shadow duration-200 overflow-hidden" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)', borderRadius: 'var(--radius-card)' }}>
       {/* Card header */}
-      <div className="flex items-center gap-1.5 px-4 py-3 bg-white border-b border-gray-100 flex-wrap">
+      <div className="flex items-center gap-1.5 px-4 py-3 flex-wrap" style={{ background: 'var(--color-raised)', borderBottom: '1px solid var(--color-border)' }}>
         <div className="flex items-center gap-2 mr-auto min-w-0">
-          <span className="text-sm font-semibold text-gray-900 truncate">{component.label}</span>
-          {lineCount !== null && <span className="text-xs text-gray-400 font-mono shrink-0">{lineCount} lines</span>}
-          {classCount !== null && <span className="text-xs text-gray-400 font-mono shrink-0">{classCount} classes</span>}
+          <span className="text-sm font-semibold truncate" style={{ color: 'var(--color-foreground)' }}>{component.label}</span>
+          {lineCount !== null && <span className="text-xs font-mono shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{lineCount} lines</span>}
+          {classCount !== null && <span className="text-xs font-mono shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{classCount} classes</span>}
         </div>
 
         {mode === 'preview' && (
           <>
             {/* Viewport */}
-            <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
+            <div className="flex items-center gap-0.5 rounded-lg p-0.5" style={{ background: 'var(--color-bg)' }}>
               {VIEWPORTS.map((v) => (
                 <button key={v.id} onClick={() => setViewport(v.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${viewport === v.id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
+                  className="px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
+                  style={viewport === v.id ? { background: 'var(--color-accent)', color: 'var(--color-accent-fg)' } : { color: 'var(--color-foreground-muted)' }}>
                   {v.label}
                 </button>
               ))}
@@ -1097,7 +1113,8 @@ function ComponentCard({ component, section, group, type }) {
             <button
               onClick={() => setScrollLock((v) => !v)}
               title={scrollLock ? 'Auto-height mode' : 'Fixed-height scroll mode'}
-              className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${scrollLock ? 'bg-gray-900 text-white hover:bg-gray-800' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+              style={scrollLock ? { background: 'var(--color-raised)', color: 'var(--color-foreground)' } : { color: 'var(--color-foreground-muted)' }}
             >
               {scrollLock
                 ? <Lock className="w-3.5 h-3.5" strokeWidth={2} />
@@ -1129,8 +1146,8 @@ function ComponentCard({ component, section, group, type }) {
               >+</button>
             )}
             {/* Background color picker */}
-            <label title="Preview background color" className="relative flex items-center justify-center w-7 h-7 rounded-md hover:bg-gray-100 cursor-pointer transition-colors">
-              <div className="w-4 h-4 rounded border border-gray-400/40" style={{ backgroundColor: bgColor }} />
+            <label title="Preview background color" className="relative flex items-center justify-center w-7 h-7 rounded-md cursor-pointer transition-colors" style={{ color: 'var(--color-foreground-muted)' }}>
+              <div className="w-4 h-4 rounded border border-white/20" style={{ backgroundColor: bgColor }} />
               <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
                 className="absolute inset-0 opacity-0 w-full h-full cursor-pointer rounded-lg" />
             </label>
@@ -1138,7 +1155,8 @@ function ComponentCard({ component, section, group, type }) {
             {/* Dark mode toggle */}
             <button onClick={handleDarkToggle}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${isDark ? 'bg-gray-900 text-yellow-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}>
+              className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+              style={isDark ? { background: 'var(--color-raised)', color: '#fde047' } : { color: 'var(--color-foreground-muted)' }}>
               {isDark ? (
                 <Sun className="w-3.5 h-3.5" strokeWidth={2} />
               ) : (
@@ -1151,7 +1169,8 @@ function ComponentCard({ component, section, group, type }) {
         {/* Note button */}
         <button onClick={() => setShowNote((v) => !v)}
           title={hasNote ? 'View/edit note' : 'Add note'}
-          className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${hasNote ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}>
+          className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+          style={hasNote ? { color: '#f59e0b', background: 'rgba(245,158,11,0.15)' } : { color: 'var(--color-foreground-muted)' }}>
           <Pencil className={`w-3.5 h-3.5 ${hasNote ? 'fill-current' : ''}`} strokeWidth={2} />
         </button>
 
@@ -1160,7 +1179,8 @@ function ComponentCard({ component, section, group, type }) {
           <button
             onClick={() => setShowCollections((v) => !v)}
             title="Add to collection"
-            className="flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+            className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+            style={{ color: 'var(--color-foreground-muted)' }}
           >
             <FolderPlus className="w-3.5 h-3.5" strokeWidth={2} />
           </button>
@@ -1170,31 +1190,36 @@ function ComponentCard({ component, section, group, type }) {
         {/* Favorite */}
         <button onClick={() => toggleFavorite(component.path)}
           title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${isFavorite ? 'text-yellow-500 bg-yellow-50 hover:bg-yellow-100' : 'text-gray-500 hover:text-yellow-500 hover:bg-yellow-50'}`}>
+          className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+          style={isFavorite ? { color: '#eab308', background: 'rgba(234,179,8,0.15)' } : { color: 'var(--color-foreground-muted)' }}>
           <Star className={`w-3.5 h-3.5 ${isFavorite ? 'fill-current' : ''}`} strokeWidth={2} />
         </button>
 
         {/* Open full page */}
         <a href={`/preview.html?c=${encodeURIComponent(componentId)}${isDark ? '&dark=1' : ''}`}
           target="_blank" rel="noopener noreferrer" title="Open full-page preview"
-          className="flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+          className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+          style={{ color: 'var(--color-foreground-muted)' }}>
           <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
         </a>
 
         {/* Preview / Code / Split toggle (Feature 4) */}
-        <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg p-0.5" style={{ background: 'var(--color-bg)' }}>
           <button onClick={() => setMode('preview')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'preview' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
+            style={mode === 'preview' ? { background: 'var(--color-accent)', color: 'var(--color-accent-fg)' } : { color: 'var(--color-foreground-muted)' }}>
             <Eye className="w-3 h-3" strokeWidth={2} />
             Preview
           </button>
           <button onClick={() => setMode('code')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'code' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
+            style={mode === 'code' ? { background: 'var(--color-accent)', color: 'var(--color-accent-fg)' } : { color: 'var(--color-foreground-muted)' }}>
             <Code2 className="w-3 h-3" strokeWidth={2} />
             Code
           </button>
           <button onClick={() => setMode('split')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${mode === 'split' ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
+            style={mode === 'split' ? { background: 'var(--color-accent)', color: 'var(--color-accent-fg)' } : { color: 'var(--color-foreground-muted)' }}>
             <Columns2 className="w-3 h-3" strokeWidth={2} />
             Split
           </button>
@@ -1212,11 +1237,10 @@ function ComponentCard({ component, section, group, type }) {
             }
           }}
           title={isEditing ? 'Stop editing (reset changes)' : 'Edit code with live preview'}
-          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors border ${
-            isEditing
-              ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
-              : 'text-gray-500 border-gray-200 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50'
-          }`}
+          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
+          style={isEditing
+            ? { background: 'var(--color-accent)', color: 'var(--color-accent-fg)' }
+            : { color: 'var(--color-foreground-muted)', border: '1px solid var(--color-border-control)' }}
         >
           <Pencil className="w-3 h-3" strokeWidth={2} />
           {isEditing ? 'Editing' : 'Edit'}
@@ -1225,13 +1249,14 @@ function ComponentCard({ component, section, group, type }) {
 
       {/* Note panel */}
       {showNote && (
-        <div className="border-b border-gray-100 px-4 py-3 bg-amber-50/50">
+        <div className="border-b px-4 py-3" style={{ borderColor: 'var(--color-border)', background: 'rgba(245,158,11,0.05)' }}>
           <textarea
             value={notes[component.path] ?? ''}
             onChange={(e) => setNote(component.path, e.target.value)}
             placeholder="Add a note about this component…"
             rows={3}
-            className="w-full text-sm text-gray-700 bg-white border border-amber-200 rounded-lg p-2.5 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-300 resize-none"
+            className="w-full text-sm rounded-lg p-2.5 focus:outline-none resize-none"
+            style={{ color: 'var(--color-foreground-body)', background: 'var(--color-card)', border: '1px solid rgba(245,158,11,0.3)' }}
           />
         </div>
       )}
@@ -1263,16 +1288,17 @@ function ComponentCard({ component, section, group, type }) {
             </div>
 
             {/* Zoom slider */}
-            <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 border-t border-gray-100">
-              <span className="text-xs text-gray-400 shrink-0">Zoom</span>
+            <div className="flex items-center gap-3 px-4 py-2 border-t" style={{ background: 'var(--color-raised)', borderColor: 'var(--color-border)' }}>
+              <span className="text-xs shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>Zoom</span>
               <input
                 type="range" min={50} max={150} value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="flex-1 h-1 accent-sky-500 cursor-pointer"
+                className="flex-1 h-1 cursor-pointer"
+                style={{ accentColor: 'var(--color-accent)' }}
               />
-              <span className="text-xs text-gray-500 font-mono w-9 text-right shrink-0">{zoom}%</span>
+              <span className="text-xs font-mono w-9 text-right shrink-0" style={{ color: 'var(--color-foreground-muted)' }}>{zoom}%</span>
               {zoom !== 100 && (
-                <button onClick={() => setZoom(100)} className="text-xs text-gray-400 hover:text-indigo-500 transition-colors" title="Reset zoom">
+                <button onClick={() => setZoom(100)} className="text-xs transition-colors" title="Reset zoom" style={{ color: 'var(--color-foreground-subtle)' }}>
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
                 </button>
               )}
@@ -1316,8 +1342,8 @@ function ComponentCard({ component, section, group, type }) {
           </div>
         )
       ) : (
-        <div className="h-48 bg-gray-50 flex items-center justify-center">
-        <div className="w-5 h-5 border-2 border-gray-300 border-t-sky-400 rounded-full animate-spin" />
+        <div className="h-48 flex items-center justify-center" style={{ background: 'var(--color-card)' }}>
+          <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: 'var(--color-border-strong)', borderTopColor: 'var(--color-accent)' }} />
         </div>
       )}
     </div>
@@ -1355,33 +1381,35 @@ function ComponentGrid({ selectedType }) {
   return (
     <div className="p-6">
       <div className="mb-6">
-        <nav className="flex items-center gap-1.5 text-sm text-gray-400 mb-2">
-          <button onClick={goToSection} className="hover:text-sky-600 transition-colors">
+        <nav className="flex items-center gap-1.5 text-sm mb-2" style={{ color: 'var(--color-foreground-muted)' }}>
+          <button onClick={goToSection} className="transition-colors hover:opacity-80" style={{ color: 'var(--color-foreground-muted)' }}>
             {SECTION_LABELS[section] ?? formatLabel(section)}
           </button>
           <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
-          <button onClick={goToGroup} className="hover:text-sky-600 transition-colors">
+          <button onClick={goToGroup} className="transition-colors hover:opacity-80" style={{ color: 'var(--color-foreground-muted)' }}>
             {formatLabel(group)}
           </button>
           <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
-          <span className="text-gray-900 font-medium">{formatLabel(type)}</span>
+          <span className="font-medium" style={{ color: 'var(--color-foreground)' }}>{formatLabel(type)}</span>
         </nav>
-        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{formatLabel(type)}</h2>
+        <h2 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--color-foreground)' }}>{formatLabel(type)}</h2>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="bg-sky-50 text-sky-700 text-xs font-medium px-2 py-0.5 rounded-full">{components.length} variant{components.length !== 1 ? 's' : ''}</span>
-          <span className="text-sm text-gray-400">Use Desktop/Tablet/Mobile to test responsive layouts</span>
-          <div className="ml-auto flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(94,234,212,0.1)', color: 'var(--color-accent)' }}>{components.length} variant{components.length !== 1 ? 's' : ''}</span>
+          <span className="text-sm" style={{ color: 'var(--color-foreground-muted)' }}>Use Desktop/Tablet/Mobile to test responsive layouts</span>
+          <div className="ml-auto flex items-center gap-0.5 rounded-lg p-0.5" style={{ background: 'var(--color-raised)' }}>
             <button
               onClick={() => setViewMode('list')}
               title="List view"
-              className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+              style={viewMode === 'list' ? { background: 'var(--color-card)', color: 'var(--color-foreground)' } : { color: 'var(--color-foreground-muted)' }}
             >
               <LayoutList className="w-4 h-4" strokeWidth={2} />
             </button>
             <button
               onClick={() => setViewMode('grid')}
               title="Grid view"
-              className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+              style={viewMode === 'grid' ? { background: 'var(--color-card)', color: 'var(--color-foreground)' } : { color: 'var(--color-foreground-muted)' }}
             >
               <LayoutGrid className="w-4 h-4" strokeWidth={2} />
             </button>
@@ -1397,12 +1425,13 @@ function ComponentGrid({ selectedType }) {
       ) : (
         <div className="grid grid-cols-2 gap-4">
           {components.map((component) => (
-            <div key={component.path} className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
-              <div className="p-3 border-b border-gray-100 flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-900 truncate">{component.label}</span>
+            <div key={component.path} className="rounded-xl overflow-hidden" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }}>
+              <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--color-border)' }}>
+                <span className="text-sm font-medium truncate" style={{ color: 'var(--color-foreground)' }}>{component.label}</span>
                 <button
                   onClick={() => { scrollToCardRef.current = component.path; setViewMode('list') }}
-                  className="text-xs text-sky-600 hover:text-sky-700 ml-2 shrink-0 font-medium"
+                  className="text-xs ml-2 shrink-0 font-medium transition-colors"
+                  style={{ color: 'var(--color-accent)' }}
                 >
                   Open →
                 </button>
@@ -1425,8 +1454,8 @@ function SearchResults({ query }) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
         <div className="text-5xl mb-4">🔍</div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No results for "{query}"</h3>
-        <p className="text-sm text-gray-500">Try a different search term like "button", "hero", or "navbar"</p>
+        <h3 className="text-lg font-semibold mb-2" style={{ color: 'var(--color-foreground)' }}>No results for "{query}"</h3>
+        <p className="text-sm" style={{ color: 'var(--color-foreground-muted)' }}>Try a different search term like "button", "hero", or "navbar"</p>
       </div>
     )
   }
@@ -1441,11 +1470,11 @@ function SearchResults({ query }) {
   return (
     <div className="p-6">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Results for <span className="text-sky-600">"{query}"</span>
+        <h2 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--color-foreground)' }}>
+          Results for <span style={{ color: 'var(--color-accent)' }}>"{query}"</span>
         </h2>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="bg-sky-50 text-sky-700 text-xs font-medium px-2 py-0.5 rounded-full">{results.length} component{results.length !== 1 ? 's' : ''}</span>
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(94,234,212,0.1)', color: 'var(--color-accent)' }}>{results.length} component{results.length !== 1 ? 's' : ''}</span>
         </div>
       </div>
       <div className="space-y-8">
@@ -1454,13 +1483,14 @@ function SearchResults({ query }) {
             <div className="flex items-start justify-between gap-4 mb-4">
               <button
                 onClick={() => onSelectType({ section, group, type })}
-                className="flex items-center gap-2 text-sm font-semibold text-gray-900 hover:text-sky-600 transition-colors"
+                className="flex items-center gap-2 text-sm font-semibold transition-colors"
+                style={{ color: 'var(--color-foreground)' }}
               >
                 <span>{SECTION_LABELS[section] ?? formatLabel(section)}</span>
                 <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
                 <span>{formatLabel(group)}</span>
                 <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
-                <span className="text-gray-900 font-semibold">{formatLabel(type)}</span>
+                <span style={{ color: 'var(--color-accent)' }}>{formatLabel(type)}</span>
               </button>
             </div>
             <div className="space-y-6">
@@ -1503,16 +1533,19 @@ function CatalystCodeViewer({ component }) {
 
   return (
     <div className="rounded-lg overflow-hidden text-sm">
-      <div className="border-b border-gray-200 bg-gray-50 px-4 flex items-center gap-0">
+      <div className="px-4 flex items-center gap-0" style={{ background: 'var(--color-card)', borderBottom: '1px solid var(--color-border)' }}>
         <div className="flex items-center gap-0 -mb-px">
           {CATALYST_TABS.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${tab === t.id ? 'text-sky-600 border-sky-500' : 'text-gray-500 hover:text-gray-700 border-transparent hover:border-gray-300'}`}>
+              className="px-4 py-2.5 text-sm font-medium border-b-2 transition-colors"
+              style={tab === t.id
+                ? { color: 'var(--color-accent)', borderColor: 'var(--color-accent)' }
+                : { color: 'var(--color-foreground-muted)', borderColor: 'transparent' }}>
               {t.label}
             </button>
           ))}
         </div>
-        <button onClick={handleCopy} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 ml-auto transition-colors">
+        <button onClick={handleCopy} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ml-auto transition-colors" style={{ color: 'var(--color-foreground-muted)' }}>
           {copied
             ? <><Check className="w-3.5 h-3.5" strokeWidth={2} />Copied!</>
             : <><FileCode2 className="w-3.5 h-3.5" strokeWidth={2} />Copy</>
@@ -1540,17 +1573,17 @@ function CatalystPanel({ component }) {
   if (!component) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 p-12 text-center">
-        <div className="w-16 h-16 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex items-center justify-center mb-6">
-          <Braces className="w-8 h-8 text-sky-500" strokeWidth={1.5} />
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6" style={{ background: 'rgba(94,234,212,0.1)', border: '1px solid rgba(94,234,212,0.2)' }}>
+          <Braces className="w-8 h-8" style={{ color: 'var(--color-accent)' }} strokeWidth={1.5} />
         </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Catalyst UI Kit</h2>
-        <p className="text-gray-500 mb-6 max-w-md">
-          A collection of <strong className="text-gray-700">{catalystComponents.length} production-ready</strong> React components.
+        <h2 className="text-2xl font-bold mb-2" style={{ color: 'var(--color-foreground)' }}>Catalyst UI Kit</h2>
+        <p className="mb-6 max-w-md" style={{ color: 'var(--color-foreground-muted)' }}>
+          A collection of <strong style={{ color: 'var(--color-foreground-body)' }}>{catalystComponents.length} production-ready</strong> React components.
           Select one from the sidebar to view it.
         </p>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-w-lg">
           {catalystComponents.map((c) => (
-            <div key={c.name} className="px-2 py-1.5 bg-white shadow-sm rounded-lg text-xs text-gray-700 font-medium text-center">
+            <div key={c.name} className="px-2 py-1.5 rounded-lg text-xs font-medium text-center" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)', color: 'var(--color-foreground-body)' }}>
               {c.label}
             </div>
           ))}
@@ -1571,21 +1604,22 @@ function CatalystPanel({ component }) {
   return (
     <div className="p-6 space-y-6">
       <div>
-        <span className="text-xs text-gray-400 uppercase tracking-wide font-semibold">Catalyst UI Kit</span>
-        <h2 className="text-xl font-bold text-gray-900 mt-1">{component.label}</h2>
-        <p className="text-sm text-gray-400 mt-0.5 font-mono">{component.name}.jsx / .tsx</p>
+        <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: 'var(--color-foreground-subtle)' }}>Catalyst UI Kit</span>
+        <h2 className="text-xl font-bold mt-1" style={{ color: 'var(--color-foreground)' }}>{component.label}</h2>
+        <p className="text-sm mt-0.5 font-mono" style={{ color: 'var(--color-foreground-muted)' }}>{component.name}.jsx / .tsx</p>
       </div>
       {component.demoLoader && (
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100">
-            <span className="text-sm font-semibold text-gray-900">Preview</span>
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }}>
+          <div className="flex items-center justify-between px-4 py-3 border-b" style={{ background: 'var(--color-raised)', borderColor: 'var(--color-border)' }}>
+            <span className="text-sm font-semibold" style={{ color: 'var(--color-foreground)' }}>Preview</span>
             <div className="flex items-center gap-1">
-              <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
+              <div className="flex items-center gap-0.5 rounded-lg p-0.5" style={{ background: 'var(--color-bg)' }}>
                 {VIEWPORTS.map((v) => (
                   <button
                     key={v.id}
                     onClick={() => setViewport(v.id)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${viewport === v.id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-700'}`}
+                    className="px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
+                    style={viewport === v.id ? { background: 'var(--color-accent)', color: 'var(--color-accent-fg)' } : { color: 'var(--color-foreground-muted)' }}
                   >
                     {v.label}
                   </button>
@@ -1594,7 +1628,8 @@ function CatalystPanel({ component }) {
               <button
                 onClick={toggleDark}
                 title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                className={`flex items-center justify-center w-7 h-7 rounded-md transition-colors ${isDark ? 'bg-gray-900 text-yellow-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+                className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+                style={isDark ? { background: 'var(--color-raised)', color: '#fde047' } : { color: 'var(--color-foreground-muted)' }}
               >
                 {isDark
                   ? <Sun className="w-3.5 h-3.5" strokeWidth={2} />
@@ -1606,13 +1641,14 @@ function CatalystPanel({ component }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Open full-page preview"
-                className="flex items-center justify-center w-7 h-7 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+                style={{ color: 'var(--color-foreground-muted)' }}
               >
                 <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
               </a>
             </div>
           </div>
-          <div className="flex justify-center py-4 px-6 bg-white">
+          <div className="flex justify-center py-4 px-6" style={{ background: 'var(--color-card)' }}>
             <div className="w-full overflow-hidden transition-[max-width] duration-300 ease-in-out" style={vp.width ? { maxWidth: vp.width } : {}}>
               <CatalystIframePreview componentId={iframeComponentId} label={component.label} isDark={isDark} />
             </div>
@@ -1644,7 +1680,7 @@ function CatalystIframePreview({ componentId, label, isDark = false }) {
 
   const src = `/preview.html?c=${encodeURIComponent(componentId)}&iid=${encodeURIComponent(iframeId)}${isDark ? '&dark=1' : ''}`
   return (
-    <div className="bg-white">
+    <div style={{ background: 'var(--color-card)' }}>
       <iframe key={`${iframeId}-${isDark}`} src={src} title={label}
         style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block', opacity: loading ? 0 : 1, transition: 'opacity 0.2s' }} />
     </div>
@@ -1660,25 +1696,25 @@ function ShortcutsModal({ onClose }) {
     { keys: 'Esc', desc: 'Clear search / close modal' },
   ]
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl p-6 w-80" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div className="rounded-2xl shadow-xl p-6 w-80" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+          <h2 className="text-base font-semibold flex items-center gap-2" style={{ color: 'var(--color-foreground)' }}>
             <Keyboard className="w-4 h-4" strokeWidth={2} />
             Keyboard shortcuts
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button onClick={onClose} className="transition-colors" style={{ color: 'var(--color-foreground-muted)' }}>
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
         <table className="w-full text-sm">
           <tbody>
             {shortcuts.map(({ keys, desc }) => (
-              <tr key={keys} className="border-b border-gray-100 last:border-0">
+              <tr key={keys} className="border-b last:border-0" style={{ borderColor: 'var(--color-border)' }}>
                 <td className="py-2 pr-4">
-                  <kbd className="bg-gray-100 text-gray-700 font-mono text-xs px-2 py-0.5 rounded">{keys}</kbd>
+                  <kbd className="font-mono text-xs px-2 py-0.5 rounded" style={{ background: 'var(--color-raised)', color: 'var(--color-foreground-body)' }}>{keys}</kbd>
                 </td>
-                <td className="py-2 text-gray-600">{desc}</td>
+                <td className="py-2" style={{ color: 'var(--color-foreground-muted)' }}>{desc}</td>
               </tr>
             ))}
           </tbody>
@@ -1953,7 +1989,7 @@ export default function CatalogApp() {
       collections, setCollections,
       onSelectType: handleSelectType,
     }}>
-      <div className="flex h-screen bg-gray-50 overflow-hidden" data-catalog-dark={globalDark ? 'true' : 'false'}>
+      <div className="flex h-screen overflow-hidden" style={{ background: 'var(--color-bg)' }} data-catalog-dark={globalDark ? 'true' : 'false'}>
         <Sidebar
           library={library}
           onLibraryChange={handleLibraryChange}
@@ -1975,12 +2011,13 @@ export default function CatalogApp() {
         />
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Top bar: back/forward + dark mode + shortcuts (Features 2, 9, 6) */}
-          <div className="bg-white border-b border-gray-100 px-4 py-2 flex items-center gap-2 shrink-0">
+          <div className="px-4 py-2 flex items-center gap-2 shrink-0" style={{ background: 'var(--color-panel)', borderBottom: '1px solid var(--color-border)' }}>
             <button
               onClick={handleNavBack}
               disabled={!navCanBack}
               title="Go back"
-              className="flex items-center justify-center w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center justify-center w-7 h-7 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              style={{ color: 'var(--color-foreground-muted)' }}
             >
               <ArrowLeft className="w-4 h-4" strokeWidth={2} />
             </button>
@@ -1988,7 +2025,8 @@ export default function CatalogApp() {
               onClick={handleNavForward}
               disabled={!navCanForward}
               title="Go forward"
-              className="flex items-center justify-center w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center justify-center w-7 h-7 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              style={{ color: 'var(--color-foreground-muted)' }}
             >
               <ArrowRight className="w-4 h-4" strokeWidth={2} />
             </button>
@@ -1996,26 +2034,28 @@ export default function CatalogApp() {
             <button
               onClick={() => setGlobalDark((v) => !v)}
               title={globalDark ? 'Switch to light UI' : 'Switch to dark UI'}
-              className="flex items-center justify-center w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+              style={{ color: 'var(--color-foreground-muted)' }}
             >
               {globalDark ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
             </button>
             <button
               onClick={() => setShowShortcuts(true)}
               title="Keyboard shortcuts (?)"
-              className="flex items-center justify-center w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="flex items-center justify-center w-7 h-7 rounded-md transition-colors"
+              style={{ color: 'var(--color-foreground-muted)' }}
             >
               <Keyboard className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
-          <main className="flex-1 overflow-auto flex flex-col bg-gray-50">
+          <main className="flex-1 overflow-auto flex flex-col" style={{ background: 'var(--color-bg)' }}>
             {renderMain()}
           </main>
         </div>
       </div>
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
       {toastMsg && (
-        <div className="fixed bottom-4 right-4 bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg z-50">
+        <div className="fixed bottom-4 right-4 text-xs px-3 py-2 rounded-lg shadow-lg z-50" style={{ background: 'var(--color-card)', color: 'var(--color-foreground)', border: '1px solid var(--color-border-strong)' }}>
           {toastMsg}
         </div>
       )}

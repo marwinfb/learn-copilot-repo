@@ -62,8 +62,8 @@ function parseInline(text) {
   let match
   while ((match = regex.exec(text)) !== null) {
     if (match.index > last) parts.push(text.slice(last, match.index))
-    if (match[1]) parts.push(<strong key={match.index} className="font-semibold text-slate-900">{match[1]}</strong>)
-    else parts.push(<code key={match.index} className="px-1.5 py-0.5 bg-slate-100 text-sky-700 rounded text-[0.82em] font-mono">{match[2]}</code>)
+    if (match[1]) parts.push(<strong key={match.index} className="font-semibold" style={{ color: 'var(--color-foreground)' }}>{match[1]}</strong>)
+    else parts.push(<code key={match.index} className="px-1.5 py-0.5 rounded text-[0.82em] font-mono" style={{ background: 'var(--color-raised)', color: 'var(--color-accent)' }}>{match[2]}</code>)
     last = match.index + match[0].length
   }
   if (last < text.length) parts.push(text.slice(last))
@@ -73,7 +73,7 @@ function parseInline(text) {
 function LessonContent({ content }) {
   const paragraphs = content.split('\n\n')
   return (
-    <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+    <div className="space-y-3 text-sm leading-relaxed" style={{ color: 'var(--color-foreground-body)' }}>
       {paragraphs.map((para, i) => <p key={i}>{parseInline(para)}</p>)}
     </div>
   )
@@ -111,12 +111,12 @@ function LessonCard({ lesson, sectionId, viewed, onView }) {
   const togglePreview = useCallback(() => setShowPreview(v => !v), [])
 
   return (
-    <div ref={cardRef} className="bg-white rounded-2xl shadow-sm mb-6 overflow-hidden border border-slate-100">
+    <div ref={cardRef} className="rounded-2xl mb-6 overflow-hidden" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }}>
       {/* Lesson header */}
       <div className="px-6 pt-6 pb-4">
         <div className="flex items-center gap-2 mb-3">
-          <div className={`w-2 h-2 rounded-full ${viewed ? 'bg-sky-500' : 'bg-slate-300'}`} />
-          <h3 className="text-base font-semibold text-slate-900">{lesson.title}</h3>
+          <div className="w-2 h-2 rounded-full" style={{ background: viewed ? 'var(--color-accent)' : 'var(--color-border-strong)' }} />
+          <h3 className="text-base font-semibold" style={{ color: 'var(--color-foreground)' }}>{lesson.title}</h3>
         </div>
         <LessonContent content={lesson.content} />
       </div>
@@ -124,19 +124,18 @@ function LessonCard({ lesson, sectionId, viewed, onView }) {
       {/* Code block */}
       {lesson.code && (
         <div className="relative">
-          <div className="border-t border-slate-100 flex items-center justify-between px-4 py-2 bg-[#282c34]">
-            <span className="text-xs text-slate-500 font-mono">
+          <div className="border-t flex items-center justify-between px-4 py-2" style={{ background: '#282c34', borderColor: 'var(--color-border)' }}>
+            <span className="text-xs font-mono" style={{ color: 'var(--color-foreground-subtle)' }}>
               {lesson.id.includes('css') || lesson.code.trim().startsWith('@') || lesson.code.trim().startsWith('/*') || lesson.code.trim().startsWith('#') ? 'CSS / Shell' : 'JSX'}
             </span>
             <div className="flex items-center gap-2">
               {lesson.preview && (
                 <button
                   onClick={togglePreview}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                    showPreview
-                      ? 'bg-sky-500/20 text-sky-400 hover:bg-sky-500/30'
-                      : 'bg-white/10 text-slate-400 hover:bg-white/20 hover:text-slate-200'
-                  }`}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors"
+                  style={showPreview
+                    ? { background: 'rgba(94,234,212,0.15)', color: 'var(--color-accent)' }
+                    : { background: 'rgba(255,255,255,0.08)', color: 'var(--color-foreground-muted)' }}
                 >
                   <span>{showPreview ? '▲' : '▶'}</span>
                   <span>{showPreview ? 'Hide' : 'Show'} Preview</span>
@@ -144,7 +143,8 @@ function LessonCard({ lesson, sectionId, viewed, onView }) {
               )}
               <button
                 onClick={handleCopy}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-white/10 text-slate-400 hover:bg-white/20 hover:text-slate-200 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors"
+                style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--color-foreground-muted)' }}
               >
                 {copied ? (
                   <>
@@ -197,26 +197,24 @@ function SectionItem({ section, isActive, viewedCount, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left px-3 py-2.5 rounded-lg mb-1 flex items-center gap-3 transition-colors group ${
-        isActive
-          ? 'bg-sky-500/10 text-sky-400'
-          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-      }`}
-      style={isActive ? { borderLeft: '2px solid #38bdf8', paddingLeft: 'calc(0.75rem - 2px)' } : {}}
+      className="w-full text-left px-3 py-2.5 rounded-lg mb-1 flex items-center gap-3 transition-colors group"
+      style={isActive
+        ? { background: 'rgba(94,234,212,0.08)', borderLeft: '2px solid var(--color-accent)', paddingLeft: 'calc(0.75rem - 2px)', color: 'var(--color-accent)' }
+        : { color: 'var(--color-foreground-muted)' }}
     >
       <span className="text-lg flex-shrink-0 leading-none">{section.icon}</span>
       <div className="flex-1 min-w-0">
-        <div className={`text-xs font-medium leading-tight truncate ${isActive ? 'text-sky-300' : ''}`}>
+        <div className="text-xs font-medium leading-tight truncate">
           {section.title}
         </div>
         <div className="flex items-center gap-1.5 mt-1">
-          <div className="flex-1 h-1 bg-slate-700 rounded-full overflow-hidden">
+          <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'var(--color-raised)' }}>
             <div
-              className="h-full bg-sky-500 rounded-full transition-all duration-300"
-              style={{ width: `${pct}%` }}
+              className="h-full rounded-full transition-all duration-300"
+              style={{ width: `${pct}%`, background: 'var(--color-accent)' }}
             />
           </div>
-          <span className="text-[10px] text-slate-600 flex-shrink-0">{viewedCount}/{section.lessons.length}</span>
+          <span className="text-[10px] flex-shrink-0" style={{ color: 'var(--color-foreground-subtle)' }}>{viewedCount}/{section.lessons.length}</span>
         </div>
       </div>
     </button>
@@ -265,27 +263,28 @@ export function TutorialPanel() {
   return (
     <div className="flex flex-1 overflow-hidden" style={{ minHeight: 0 }}>
       {/* ── Section sidebar ─────────────────────────────────────────────────── */}
-      <aside className="w-64 min-w-64 bg-slate-900 overflow-y-auto flex-shrink-0 border-r border-slate-800 flex flex-col">
+      <aside className="w-64 min-w-64 overflow-y-auto flex-shrink-0 flex flex-col" style={{ background: 'var(--color-panel)', borderRight: '1px solid var(--color-border)' }}>
         {/* Progress header */}
-        <div className="px-4 pt-4 pb-3 border-b border-slate-800">
+        <div className="px-4 pt-4 pb-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-semibold text-slate-300">Tailwind CSS v4</span>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-foreground-muted)' }}>Tailwind CSS v4</span>
             <button
               onClick={resetProgress}
               title="Reset progress"
-              className="text-[10px] text-slate-600 hover:text-slate-400 transition-colors"
+              className="text-[10px] transition-colors"
+              style={{ color: 'var(--color-foreground-subtle)' }}
             >
               Reset
             </button>
           </div>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] text-slate-500">{totalViewed} / {totalLessons} lessons viewed</span>
-            <span className="text-[11px] text-slate-500">{pct}%</span>
+            <span className="text-[11px]" style={{ color: 'var(--color-foreground-subtle)' }}>{totalViewed} / {totalLessons} lessons viewed</span>
+            <span className="text-[11px]" style={{ color: 'var(--color-foreground-subtle)' }}>{pct}%</span>
           </div>
-          <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
+          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--color-raised)' }}>
             <div
-              className="h-full bg-sky-500 rounded-full transition-all duration-500"
-              style={{ width: `${pct}%` }}
+              className="h-full rounded-full transition-all duration-500"
+              style={{ width: `${pct}%`, background: 'var(--color-accent)' }}
             />
           </div>
         </div>
@@ -304,15 +303,15 @@ export function TutorialPanel() {
         </nav>
 
         {/* Footer hint */}
-        <div className="px-4 py-3 border-t border-slate-800">
-          <p className="text-[10px] text-slate-600 leading-relaxed">
+        <div className="px-4 py-3" style={{ borderTop: '1px solid var(--color-border)' }}>
+          <p className="text-[10px] leading-relaxed" style={{ color: 'var(--color-foreground-subtle)' }}>
             Click "Show Preview" on any lesson to run the live demo in your browser.
           </p>
         </div>
       </aside>
 
       {/* ── Lesson content ───────────────────────────────────────────────────── */}
-      <div ref={contentRef} className="flex-1 overflow-y-auto bg-gray-50">
+      <div ref={contentRef} className="flex-1 overflow-y-auto" style={{ background: 'var(--color-bg)' }}>
         <div className="max-w-3xl mx-auto px-8 py-8">
           {/* Section header */}
           <div className="mb-8">
@@ -321,13 +320,13 @@ export function TutorialPanel() {
                 {activeSection.icon}
               </span>
               <div>
-                <h2 className="text-2xl font-bold text-slate-900">{activeSection.title}</h2>
-                <p className="text-sm text-slate-500 mt-0.5">
+                <h2 className="text-2xl font-bold" style={{ color: 'var(--color-foreground)' }}>{activeSection.title}</h2>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--color-foreground-muted)' }}>
                   {viewedCount} of {activeSection.lessons.length} lessons viewed
                 </p>
               </div>
             </div>
-            <p className="text-slate-600 text-sm leading-relaxed">{activeSection.description}</p>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--color-foreground-body)' }}>{activeSection.description}</p>
           </div>
 
           {/* Lesson progress for this section */}
@@ -336,9 +335,8 @@ export function TutorialPanel() {
               <div
                 key={l.id}
                 title={l.title}
-                className={`flex-1 h-1.5 rounded-full transition-colors ${
-                  progressSet.has(`${activeSectionId}.${l.id}`) ? 'bg-sky-500' : 'bg-slate-200'
-                }`}
+                className="flex-1 h-1.5 rounded-full transition-colors"
+                style={{ background: progressSet.has(`${activeSectionId}.${l.id}`) ? 'var(--color-accent)' : 'var(--color-raised)' }}
               />
             ))}
           </div>
@@ -360,10 +358,10 @@ export function TutorialPanel() {
             const next = tutorialSections[idx + 1]
             if (!next) {
               return (
-                <div className="mt-8 text-center py-10 bg-white rounded-2xl shadow-sm border border-slate-100">
+                <div className="mt-8 text-center py-10 rounded-2xl" style={{ background: 'var(--color-card)', border: '1px solid var(--color-border-strong)' }}>
                   <div className="text-4xl mb-3">🎉</div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">Tutorial Complete!</h3>
-                  <p className="text-sm text-slate-500">You've covered all 10 Tailwind CSS v4 sections.</p>
+                  <h3 className="text-lg font-bold mb-2" style={{ color: 'var(--color-foreground)' }}>Tutorial Complete!</h3>
+                  <p className="text-sm" style={{ color: 'var(--color-foreground-muted)' }}>You've covered all 10 Tailwind CSS v4 sections.</p>
                 </div>
               )
             }
@@ -371,7 +369,8 @@ export function TutorialPanel() {
               <div className="mt-8 flex justify-end">
                 <button
                   onClick={() => handleSelectSection(next.id)}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-sm font-medium transition-colors shadow-sm"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm"
+                  style={{ background: 'var(--color-accent)', color: 'var(--color-accent-fg)' }}
                 >
                   <span>Next: {next.title}</span>
                   <span>{next.icon}</span>
