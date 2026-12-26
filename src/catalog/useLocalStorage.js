@@ -86,3 +86,8 @@ export function useNotes() {
 export function useCollections() {
   return useLocalStorage('catalog-collections-v1', [])
 }
+
+// Color presets for component preview backgrounds
+export function useColorPresets() {
+  return useLocalStorage('catalog-color-presets-v1', ['#f1f5f9', '#1e293b', '#fef3c7', '#f0fdf4'])
+}

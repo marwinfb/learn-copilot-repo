@@ -26,7 +26,41 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 }
 
 
-/* VS Code-style fold gutter triangles */
+/* Catalog global dark mode — main content area */
+[data-catalog-dark="true"] main {
+  background-color: #0f172a !important;
+}
+[data-catalog-dark="true"] main .bg-white {
+  background-color: #1e293b !important;
+}
+[data-catalog-dark="true"] main .bg-gray-50 {
+  background-color: #0f172a !important;
+}
+[data-catalog-dark="true"] main .border-gray-100,
+[data-catalog-dark="true"] main .border-gray-200 {
+  border-color: #334155 !important;
+}
+[data-catalog-dark="true"] main .text-gray-900 {
+  color: #f1f5f9 !important;
+}
+[data-catalog-dark="true"] main .text-gray-700 {
+  color: #cbd5e1 !important;
+}
+[data-catalog-dark="true"] main .text-gray-500 {
+  color: #94a3b8 !important;
+}
+[data-catalog-dark="true"] main .text-gray-400 {
+  color: #64748b !important;
+}
+[data-catalog-dark="true"] main .shadow-sm {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5) !important;
+}
+[data-catalog-dark="true"] main .bg-sky-50 {
+  background-color: #0c4a6e !important;
+}
+[data-catalog-dark="true"] main .bg-amber-50\/50 {
+  background-color: #1c1a0a !important;
+}
 .cm-foldGutter span {
   color: #6b7280;
   font-size: 15px;
